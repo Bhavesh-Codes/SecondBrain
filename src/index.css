@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --surface: #fafafa;
+  --card: #ffffff;
+  --sidebar: #f4f4f5;
+  --hover: #f0f0f1;
+  --line: #e5e5e7;
+  --ink: #18181b;
+  --muted: #6b6b75;
+}
+
+.dark {
+  --surface: #161618;
+  --sidebar: #1c1c1f;
+  --card: #222226;
+  --hover: #2a2a30;
+  --line: #2e2e35;
+  --ink: #ececee;
+  --muted: #94949e;
+}
+
+@theme inline {
+  --font-sans:
+    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-sidebar: var(--sidebar);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: #dc2626;
+  --color-accent-soft: #fef2f2;
+  --color-pillar-career: #10b981;
+  --color-pillar-fitness: #f97316;
+  --color-pillar-intelligence: #3b82f6;
+}
+
+html {
+  background-color: var(--surface);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Respect phone safe areas without letting content scroll sideways. */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
