@@ -33,3 +33,22 @@ Ambiguities resolved while building. Newest entries at the bottom.
    truth for the anti-flash script, and `settings.ensure` stores the default
    light theme for new accounts. The server-stored theme becomes authoritative
    when the Settings screen ships in Phase 7.
+9. **Subtasks and sub-points (Phase 3 refinement).** Subtasks are inline on each
+   task and may carry optional sub-points, which are shown only as progress
+   inside the task row (`earned/total sub-pts`). They never change the task's
+   official weight (8/6/4/2) or the `dayScores` rollup, so the scoring rules in
+   `SPEC.md` §5 stay exact.
+
+10. **Weekly day tabs reuse the Today task list (Phase 4).** The Weekly screen
+    renders the same `TaskSection` component with times optional, so a task
+    added from a weekly day tab may have no start or until. Today then shows the
+    "Add time" prompt from SPEC 9.1 instead of hiding the task.
+11. **Clone rules (Phase 4).** Clone only targets a week with no tasks and
+    copies the previous week's tasks to `date + 7`, keeping title, pillar,
+    points, times, alarm and subtasks, while resetting status, completion and
+    focus. Subtasks are copied as unfinished steps so execution restarts.
+12. **Review log source (Phase 4).** Rows are the union of weeks that have
+    `dayScores` and weeks that have a `weekReviews` doc, newest first. Deleting
+    a review removes only the written text; the week row stays while scores
+    exist, which is why the edit button remains available for weeks with no
+    review.

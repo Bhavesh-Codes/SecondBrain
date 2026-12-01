@@ -9,6 +9,7 @@ import {
   pillarValidator,
   problemSourceValidator,
   problemStatusValidator,
+  subtaskValidator,
   taskPointsValidator,
   taskStatusValidator,
   themeValidator,
@@ -52,6 +53,7 @@ export default defineSchema({
     completedAt: v.optional(v.number()),
     order: v.number(),
     focusSeconds: v.number(),
+    subtasks: v.optional(v.array(subtaskValidator)),
     isTemplate: v.optional(v.boolean()),
   })
     .index("by_user_date", ["userId", "date"])

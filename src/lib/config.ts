@@ -39,8 +39,8 @@ export const PILLAR_KEYS = ["career", "fitness", "intelligence"] as const;
 export type PillarKey = (typeof PILLAR_KEYS)[number];
 
 export const PILLAR_COLORS: Record<PillarKey, string> = {
-  career: "#10b981",
-  fitness: "#f97316",
+  career: "#8b5cf6",
+  fitness: "#ec4899",
   intelligence: "#3b82f6",
 };
 
@@ -54,6 +54,15 @@ export const PILLAR_TEXT_CLASSES: Record<PillarKey, string> = {
   career: "text-pillar-career",
   fitness: "text-pillar-fitness",
   intelligence: "text-pillar-intelligence",
+};
+
+export const PILLAR_BADGE_CLASSES: Record<PillarKey, string> = {
+  career:
+    "border-violet-500/30 bg-violet-500/12 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  fitness:
+    "border-pink-500/30 bg-pink-500/12 text-pink-700 dark:bg-pink-500/15 dark:text-pink-300",
+  intelligence:
+    "border-blue-500/30 bg-blue-500/12 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
 };
 
 export interface PillarSetting {

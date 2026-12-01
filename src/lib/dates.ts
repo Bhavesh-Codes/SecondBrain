@@ -295,3 +295,12 @@ export function isValidTimeZone(timeZone: string): boolean {
     return false;
   }
 }
+
+/** The browser's current timezone, with a safe fallback. */
+export function browserTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  } catch {
+    return "UTC";
+  }
+}

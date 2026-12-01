@@ -35,8 +35,8 @@
   --color-muted: var(--muted);
   --color-accent: #dc2626;
   --color-accent-soft: #fef2f2;
-  --color-pillar-career: #10b981;
-  --color-pillar-fitness: #f97316;
+  --color-pillar-career: #8b5cf6;
+  --color-pillar-fitness: #ec4899;
   --color-pillar-intelligence: #3b82f6;
 }
 
@@ -48,6 +48,7 @@ html {
 body {
   margin: 0;
   min-width: 320px;
+  overflow-x: clip;
   background-color: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);

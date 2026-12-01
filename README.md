@@ -1,66 +1,58 @@
 # BRAIN
 
-A private discipline system built on a 120-point week.
+A private personal discipline system built on a **120-point week**.
 
-## Stack
+## Vision
 
-Vite + React 19 + TypeScript, Tailwind CSS, React Router, Convex (database,
-functions, realtime sync) with Convex Auth (email + password), and a
-Cloudflare Workers static frontend. `vite-plugin-pwa` provides the installable
-offline shell.
+Most productivity apps reward busyness—checking off dozens of tiny chores and feeling productive while avoiding hard, meaningful work. **BRAIN** is built around the opposite premise:
 
-## Local development
+- **Weighted effort over volume.** Every scoring day (Monday–Saturday) is capped at **20 points**, earned only by finishing time-blocked tasks across three core pillars: **Career**, **Fitness**, and **Intelligence**. Harder blocks are worth more (8, 6, 4, or 2 points).
+- **Zero-point busywork.** Errands and chores are tracked separately and always worth **0 points**, so routine errands never disguise themselves as real progress.
+- **Win the week.** Six scoring days make a **120-point week**. The target is to beat 50% (**61+ points**) consistently. Sunday is a dedicated rest, review, and planning day with no points.
+- **Honest time-blocking.** Tasks require explicit start and end times on Today, paired with Hour Subtraction to show how much of your free time is actually spoken for.
+- **Debug your slips.** Instead of guilt or streaks, slips feed a structured root-cause loop (*When You Mess Up* → *Sherlock* analysis → daily rules).
+
+## The Loop
+
+1. **Morning:** Open **Today**, check the live **Primary Goal** countdown, lock in your pinned **Tomorrow → Today** task, and execute your time-blocked schedule.
+2. **During the day:** Track progress across `Not started`, `In progress`, and `Done`, break heavy blocks into subtasks (with optional sub-points), and use Hour Subtraction to protect remaining free hours.
+3. **Night:** Complete **Nightly Close** by locking in tomorrow’s #1 task, exact start time, and alarm commitment.
+4. **Sunday:** Review the week’s score, record the main shortcoming and root reason, and plan the next week.
+
+## Features
+
+- **Today View**
+  - **Primary Goal Countdown:** Live days, hours, minutes, and seconds countdown to your deadline (`23:59:59` in your timezone) with urgency states.
+  - **Tomorrow → Today Handoff:** One-tap scheduling for the #1 task locked in the previous night.
+  - **Daily 20-Point Budget:** Instant progress bar and per-pillar breakdown against your daily targets.
+  - **Weighted Schedule:** Time-blocked tasks with prominent pillar color coding, 3-state status (`Not started` / `In progress` / `Done`), inline subtasks with optional sub-points, alarm toggles, and drag-and-drop or button reordering.
+  - **Hour Subtraction & Side Buckets:** Collapsible panels for free-hours math, Weekly Important reminders, and 0-point Errands.
+  - **Nightly Close:** Required end-of-day lock for the next scoring day.
+- **Instant-Paint Offline Shell:** Cached snapshots render immediately on repeat visits and sync in real time once connected; writes pause safely when offline.
+- **Roadmap Views (in progress per `SPEC.md`):**
+  - **Weekly Grid & Sunday Flow:** 6-day scoreboard, bar chart, clone last week, and Performance Review Log.
+  - **Goals & Deadlines:** Primary goal details, priority-derived deadlines, and What Works / What Doesn’t Work experiment board.
+  - **Mind & Debug:** Operating Manual, Behavior Data Drops, Sherlock Problem Solving, and the global *When You Mess Up* modal.
+  - **Focus Timer & Settings:** Cross-device server-timestamped focus sessions, theme/pillar customization, and JSON export/import.
+
+## Tech Stack & Deployment
+
+- **Frontend:** Vite, React 19, TypeScript (strict), Tailwind CSS, React Router, `lucide-react`, and `vite-plugin-pwa` (installable on Android, iPhone, and desktop).
+- **Backend:** Convex (database, realtime queries, mutations, and Convex Auth with email + password).
+- **Hosting:** Convex Cloud (backend) + Cloudflare Workers Static Assets (frontend via `wrangler.jsonc`).
+
+### Quick Start & Deploy
 
 ```bash
 npm install
-npx convex dev
+npx convex dev      # terminal 1: links Convex project & writes .env.local
+npm run dev         # terminal 2: starts http://localhost:5173
 ```
 
-`npx convex dev` asks you to log in once, creates or links a Convex project,
-writes `.env.local` with `VITE_CONVEX_URL`, and keeps the backend in sync. Run
-this in its own terminal, then in a second terminal:
-
-```bash
-npm run dev
-```
-
-Open http://localhost:5173.
-
-## One-time deployment login
-
-Do these once per machine:
-
-```bash
-npx convex login
-npx wrangler login
-```
-
-Both commands open a browser window; complete the login there and return to the
-terminal.
-
-The Convex project must be linked first (running `npx convex dev` once does
-this). The Cloudflare Worker name is `brain`, configured in `wrangler.jsonc`.
-
-## Deploy
+To deploy both the Convex backend and Cloudflare Workers frontend:
 
 ```bash
 npm run deploy
 ```
 
-This runs `npx convex deploy --cmd "npm run build"` (which deploys the
-production Convex backend and builds the frontend with the production
-`VITE_CONVEX_URL`) and then `npx wrangler deploy` to publish `dist/` to
-Cloudflare Workers.
-
-The first `wrangler deploy` may ask you to register a `workers.dev` subdomain;
-choose one, then the Worker is available at
-`https://brain.<your-subdomain>.workers.dev`. The current deployment is
-https://brain.bhaveshbisht.workers.dev.
-
-## Install on a device
-
-- **Android (Chrome):** open the deployed URL, tap the three-dot menu, then
-  **Install app** / **Add to Home screen**.
-- **iPhone (Safari):** open the URL, tap Share, then **Add to Home Screen**.
-- **Laptop (Chrome/Edge):** open the URL and click the install icon in the
-  address bar, or use the browser menu → **Install BRAIN**.
+*(Requires one-time `npx convex login` and `npx wrangler login`.)*

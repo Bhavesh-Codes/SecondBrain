@@ -25,6 +25,13 @@ export const taskStatusValidator = v.union(
   v.literal("done"),
 );
 
+export const subtaskValidator = v.object({
+  id: v.string(),
+  text: v.string(),
+  done: v.boolean(),
+  points: v.optional(v.number()),
+});
+
 export const levelValidator = v.union(
   v.literal("High"),
   v.literal("Medium"),

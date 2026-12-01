@@ -14,6 +14,7 @@ import { watchSystemTheme } from "./lib/theme";
 const Weekly = lazy(() => import("./routes/Weekly"));
 const Goals = lazy(() => import("./routes/Goals"));
 const Mind = lazy(() => import("./routes/Mind"));
+const Settings = lazy(() => import("./routes/Settings"));
 
 function Splash() {
   return (
@@ -34,6 +35,7 @@ function ShellRoutes() {
         <Route path="/weekly" element={<Weekly />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/mind" element={<Mind />} />
+        <Route path="/settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/today" replace />} />
       </Route>
     </Routes>
@@ -49,6 +51,7 @@ export default function App() {
       void import("./routes/Weekly");
       void import("./routes/Goals");
       void import("./routes/Mind");
+      void import("./routes/Settings");
     };
     const idleWindow = window as Window & {
       requestIdleCallback?: (

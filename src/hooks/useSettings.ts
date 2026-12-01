@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useMutation } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { useCachedQuery } from "./useCachedQuery";
+import { browserTimeZone } from "../lib/dates";
 
 /**
  * Settings for the signed-in account, with a one-time bootstrap.
@@ -20,9 +21,7 @@ export function useSettings() {
       return;
     }
     requested.current = true;
-    const timezone =
-      Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    void ensure({ timezone }).catch(() => {
+    void ensure({ timezone: browserTimeZone() }).catch(() => {
       requested.current = false;
     });
   }, [ensure, query.data, query.isLive]);

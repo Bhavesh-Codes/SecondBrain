@@ -1,11 +1,21 @@
-import { Suspense } from "react";
-import { NavLink, Outlet } from "react-router";
-import { Brain, CalendarRange, Sun, Target } from "lucide-react";
+import { Suspense, useState } from "react";
+import { Link, NavLink, Outlet } from "react-router";
+import {
+  AlarmClock,
+  Brain,
+  CalendarRange,
+  Settings as SettingsIcon,
+  ShieldAlert,
+  Sun,
+  Target,
+} from "lucide-react";
 import { Logo } from "./Logo";
 import { ConnectionIndicator } from "./ConnectionIndicator";
 import { ConnectionBanner } from "./ConnectionBanner";
 import { AccountMenu } from "./AccountMenu";
+import { MessUpModal } from "./MessUpModal";
 import { useSettings } from "../hooks/useSettings";
+import { DEFAULT_MESS_UP_SCRIPT } from "../lib/config";
 
 const NAV_ITEMS = [
   { to: "/today", label: "Today", Icon: Sun },
@@ -35,7 +45,8 @@ function RouteFallback() {
 
 export function AppShell() {
   // Creates the built-in settings row on the first live sync.
-  useSettings();
+  const { data: settings, isLive } = useSettings();
+  const [messUpOpen, setMessUpOpen] = useState(false);
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
@@ -50,6 +61,10 @@ export function AppShell() {
               {label}
             </NavLink>
           ))}
+          <NavLink to="/settings" className={navLinkClass}>
+            <SettingsIcon size={18} strokeWidth={2} aria-hidden="true" />
+            Settings
+          </NavLink>
         </nav>
         <div className="border-t border-line p-3">
           <AccountMenu />
@@ -62,9 +77,36 @@ export function AppShell() {
             <div className="lg:hidden">
               <Logo />
             </div>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex items-center gap-2">
+              <Link
+                to="/settings"
+                className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-line bg-sidebar px-2.5 text-xs font-medium text-muted hover:bg-hover hover:text-ink sm:inline-flex"
+                title="Wake-up time"
+              >
+                <AlarmClock size={13} aria-hidden="true" />
+                <span className="tabular-nums">
+                  {settings?.wakeUpTime ?? "06:00"}
+                </span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => setMessUpOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors hover:bg-accent/15 dark:bg-accent/15"
+              >
+                <ShieldAlert size={14} aria-hidden="true" />
+                <span className="hidden sm:inline">When you mess up</span>
+                <span className="sm:hidden">Mess up</span>
+              </button>
               <ConnectionIndicator />
-              <div className="lg:hidden">
+              <div className="flex items-center gap-1 lg:hidden">
+                <Link
+                  to="/settings"
+                  className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+                  aria-label="Settings"
+                  title="Settings"
+                >
+                  <SettingsIcon size={18} aria-hidden="true" />
+                </Link>
                 <AccountMenu />
               </div>
             </div>
@@ -110,6 +152,12 @@ export function AppShell() {
           ))}
         </div>
       </nav>
+      <MessUpModal
+        open={messUpOpen}
+        initialScript={settings?.messUpScript ?? DEFAULT_MESS_UP_SCRIPT}
+        readOnly={!isLive}
+        onClose={() => setMessUpOpen(false)}
+      />
     </div>
   );
 }
