@@ -26,21 +26,26 @@ export function BudgetCard({
 
   return (
     <section className="rounded-xl border border-line bg-card p-5">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex items-baseline justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold">Daily 20-point budget</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            Done tasks only. The day caps at 20.
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
+            Daily budget
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted">
+            Done tasks only. Caps at 20.
           </p>
         </div>
-        <p className="text-2xl font-semibold tabular-nums">
+        <p className="font-display text-3xl font-bold tracking-tight tabular-nums text-ink">
           {score}
-          <span className="text-base font-normal text-muted"> / 20</span>
+          <span className="font-sans text-[15px] font-medium text-muted">
+            {" "}
+            / 20
+          </span>
         </p>
       </div>
 
       <div
-        className="mt-4 h-2.5 overflow-hidden rounded-full bg-sidebar"
+        className="mt-4 h-2 overflow-hidden rounded-full bg-sidebar"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={POINTS_PER_DAY}
@@ -53,13 +58,13 @@ export function BudgetCard({
         />
       </div>
 
-      <div className="mt-5 space-y-3">
+      <div className="mt-5 space-y-3.5">
         {breakdown.map((pillar) => (
           <div key={pillar.key}>
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <span className="flex items-center gap-1.5 font-medium">
+            <div className="flex items-center justify-between gap-2 text-[13px]">
+              <span className="flex items-center gap-2 font-medium text-ink">
                 <span
-                  className="size-2 rounded-full"
+                  className="size-2.5 rounded-full"
                   style={{ backgroundColor: PILLAR_COLORS[pillar.key] }}
                   aria-hidden="true"
                 />
@@ -71,7 +76,7 @@ export function BudgetCard({
             </div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-sidebar">
               <div
-                className="h-full rounded-full"
+                className="h-full rounded-full transition-[width] duration-200"
                 style={{
                   width: `${pillar.target === 0 ? 0 : Math.min(100, (pillar.earned / pillar.target) * 100)}%`,
                   backgroundColor: PILLAR_COLORS[pillar.key],
@@ -83,9 +88,9 @@ export function BudgetCard({
       </div>
 
       {overPlanned && (
-        <p className="mt-4 flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">
+        <p className="mt-4 flex items-start gap-2 rounded-lg bg-pastel-amber px-3 py-2.5 text-[13px] text-amber-800 dark:text-amber-300">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {planned} points are planned; only 20 can count today.
+          {planned} points planned; only 20 count today.
         </p>
       )}
     </section>

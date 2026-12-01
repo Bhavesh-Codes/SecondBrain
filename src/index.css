@@ -3,29 +3,54 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --surface: #fafafa;
+  --surface: #f8f9fb;
   --card: #ffffff;
-  --sidebar: #f4f4f5;
-  --hover: #f0f0f1;
-  --line: #e5e5e7;
-  --ink: #18181b;
-  --muted: #6b6b75;
+  --sidebar: #f1f3f6;
+  --hover: #e8ebf0;
+  --line: #e2e5ec;
+  --ink: #111318;
+  --muted: #5b616e;
+  --accent: #dc2626;
+  --accent-soft: #fef2f2;
+
+  --pastel-violet: #f4f2fc;
+  --pastel-rose: #fdf2f6;
+  --pastel-sky: #eff6fe;
+  --pastel-sage: #eff8f4;
+  --pastel-amber: #fdf6ea;
+  --pastel-coral: #fef2f2;
+
+  /* Emil Kowalski motion tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .dark {
-  --surface: #161618;
-  --sidebar: #1c1c1f;
-  --card: #222226;
-  --hover: #2a2a30;
-  --line: #2e2e35;
-  --ink: #ececee;
-  --muted: #94949e;
+  --surface: #0f1115;
+  --card: #171a21;
+  --sidebar: #1e222b;
+  --hover: #262b36;
+  --line: #282d38;
+  --ink: #f2f4f8;
+  --muted: #949ba8;
+  --accent: #ef4444;
+  --accent-soft: rgba(239, 68, 68, 0.14);
+
+  --pastel-violet: rgba(139, 92, 246, 0.12);
+  --pastel-rose: rgba(236, 72, 153, 0.12);
+  --pastel-sky: rgba(59, 130, 246, 0.12);
+  --pastel-sage: rgba(16, 185, 129, 0.12);
+  --pastel-amber: rgba(245, 158, 11, 0.12);
+  --pastel-coral: rgba(239, 68, 68, 0.12);
 }
 
 @theme inline {
   --font-sans:
-    system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    "Noto Sans", sans-serif;
+    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+  --font-display:
+    "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
   --color-surface: var(--surface);
   --color-card: var(--card);
   --color-sidebar: var(--sidebar);
@@ -33,8 +58,14 @@
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
-  --color-accent: #dc2626;
-  --color-accent-soft: #fef2f2;
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-pastel-violet: var(--pastel-violet);
+  --color-pastel-rose: var(--pastel-rose);
+  --color-pastel-sky: var(--pastel-sky);
+  --color-pastel-sage: var(--pastel-sage);
+  --color-pastel-amber: var(--pastel-amber);
+  --color-pastel-coral: var(--pastel-coral);
   --color-pillar-career: #8b5cf6;
   --color-pillar-fitness: #ec4899;
   --color-pillar-intelligence: #3b82f6;
@@ -42,18 +73,188 @@
 
 html {
   background-color: var(--surface);
+  -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   overflow-x: clip;
+  overscroll-behavior: none;
   background-color: var(--surface);
   color: var(--ink);
   font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Mobile-native platform baseline: prevent iOS zoom on small inputs */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Eliminate 300ms click delay and accidental text selection on controls */
+button,
+a,
+[role="button"],
+[role="tab"],
+[role="radio"],
+summary {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"],
+[role="radio"],
+summary {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Tactile press feedback (140ms ease-out, never scale(0)) */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href] {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease;
+}
+
+button:active:not(:disabled),
+[role="button"]:active:not([aria-disabled="true"]) {
+  transform: scale(0.97);
+}
+
+/* Gate pointer-only hover motion behind capability query */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+/* Inner scrollables contain rubber-banding */
+.scroll-contain {
+  overscroll-behavior: contain;
+}
+
+/* Horizontal scroll tracks keep vertical page scrolling responsive */
+.touch-pan-y {
+  touch-action: pan-y;
+}
+
+/* Modal backdrop & panel transitions */
+.sheet-backdrop {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-out);
+}
+
+.sheet-backdrop[data-closing="true"] {
+  opacity: 0;
+}
+
+@starting-style {
+  .sheet-backdrop {
+    opacity: 0;
+  }
+}
+
+.sheet-panel {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+  transition:
+    transform 320ms var(--ease-drawer),
+    opacity 220ms var(--ease-out);
+}
+
+.sheet-panel[data-swiping="true"] {
+  transition: none;
+}
+
+.sheet-panel[data-closing="true"] {
+  transform: translateY(100%);
+  opacity: 0;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .sheet-panel {
+    transform-origin: center;
+    transition:
+      transform 220ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+
+  .sheet-panel[data-closing="true"] {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+
+@starting-style {
+  .sheet-panel {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+
+  @media (min-width: 640px) {
+    .sheet-panel {
+      transform: scale(0.96);
+      opacity: 0;
+    }
+  }
+}
+
+/* Lightweight panel reveal (forms, subtasks, disclosures) */
+.panel-reveal {
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+@starting-style {
+  .panel-reveal {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Subtle check pop (from 0.9, never scale(0)) */
+.check-pop {
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+}
+
+@starting-style {
+  .check-pop {
+    transform: scale(0.9);
+    opacity: 0.4;
+  }
 }
 
 /* Respect phone safe areas without letting content scroll sideways. */
@@ -70,12 +271,28 @@ body {
   outline-offset: 2px;
 }
 
+/* Reduced motion: gentler opacity transitions, remove position/scale movement */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  button:active:not(:disabled),
+  [role="button"]:active:not([aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .sheet-panel,
+  .sheet-panel[data-closing="true"],
+  .panel-reveal,
+  .check-pop {
+    transform: none !important;
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+  }
+
+  @starting-style {
+    .sheet-panel,
+    .panel-reveal,
+    .check-pop {
+      transform: none;
+      opacity: 0;
+    }
   }
 }

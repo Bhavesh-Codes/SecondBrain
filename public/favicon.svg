@@ -1,5 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#161618" />
-  <circle cx="256" cy="256" r="170" fill="none" stroke="#dc2626" stroke-width="60" />
-  <circle cx="256" cy="256" r="34" fill="#dc2626" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <defs>
+    <linearGradient id="arc" x1="8" y1="6" x2="24" y2="22" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="100%" stop-color="#2563EB" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1" />
+  <circle cx="16" cy="14" r="8.25" stroke="#E2E8F0" stroke-width="2.5" />
+  <path d="M16 5.75A8.25 8.25 0 1 1 7.75 14" stroke="url(#arc)" stroke-width="2.75" stroke-linecap="round" />
+  <circle cx="7.75" cy="14" r="2.1" fill="#F59E0B" />
+  <path d="M12.3 14.3L14.9 16.9L19.9 11.4" stroke="#10B981" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
+  <line x1="9.5" y1="26.5" x2="22.5" y2="26.5" stroke="#64748B" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round" />
 </svg>

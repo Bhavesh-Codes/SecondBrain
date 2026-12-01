@@ -178,20 +178,29 @@ export function VisualizationSection({
     activeFilter === "All"
       ? items
       : items.filter((item) => item.category === activeFilter);
+  const showDescriptionOnMobile = items.length === 0 || adding || managing;
 
   return (
     <section
       onPaste={handlePaste}
-      className="rounded-2xl border border-indigo-500/25 bg-gradient-to-br from-indigo-500/[0.06] via-card to-purple-500/[0.05] p-5"
+      className="rounded-xl border border-violet-500/20 bg-pastel-violet p-4 sm:p-5"
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
-            <Sparkles size={16} aria-hidden="true" />
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-violet-600 dark:text-violet-300 sm:size-8">
+            <Sparkles size={15} aria-hidden="true" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-semibold">Visualization</h2>
-            <p className="text-xs text-muted">
+            <h2 className="text-base font-semibold tracking-tight text-ink sm:text-lg">
+              Visualization
+            </h2>
+            <p
+              className={
+                showDescriptionOnMobile
+                  ? "mt-0.5 text-[12px] text-muted"
+                  : "mt-0.5 hidden text-[12px] text-muted sm:block"
+              }
+            >
               See what you are building toward.
             </p>
           </div>

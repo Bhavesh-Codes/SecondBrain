@@ -5,6 +5,7 @@ import {
   Pencil,
   Plus,
   Sparkles,
+  Sun,
   Trash2,
   X,
 } from "lucide-react";
@@ -13,21 +14,21 @@ import type { ManualItem } from "../../lib/viewTypes";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { VisualizationSection } from "./VisualizationSection";
 
-const TEXT_SECTIONS_TOP: readonly {
-  key: ManualSection;
-  title: string;
-  description: string;
-  placeholder: string;
-  emptyText: string;
-}[] = [
-  {
-    key: "rules",
-    title: "Read everyday",
-    description: "Non-negotiable rules and promoted fixes to review daily.",
-    placeholder: "Add a daily rule...",
-    emptyText: "No daily rules yet. Click Add when you want to record one.",
-  },
-];
+const RULES_SECTION = {
+  key: "rules" as const,
+  title: "Read everyday",
+  description: "Non-negotiable rules and promoted fixes to review daily.",
+  placeholder: "Add a daily rule...",
+  emptyText: "No daily rules yet. Tap + to record one.",
+};
+
+const AFFIRMATIONS_SECTION = {
+  key: "affirmations" as const,
+  title: "Affirmations",
+  description: "Present-tense statements to read aloud and drill daily.",
+  placeholder: "Add an affirmation...",
+  emptyText: "No affirmations yet. Tap + to add one to read daily.",
+};
 
 const PURPOSE_SECTION = {
   key: "purpose" as const,
@@ -89,19 +90,28 @@ export function OperatingManualTab({
   onRemove: (id: Id<"manualItems">) => Promise<unknown>;
 }) {
   return (
-    <div className="space-y-4">
-      {TEXT_SECTIONS_TOP.map((section) => (
+    <div className="space-y-3.5 sm:space-y-5">
+      <div className="grid gap-3.5 sm:gap-5 md:grid-cols-2">
         <ManualSectionCard
-          key={section.key}
-          section={section}
-          items={items.filter((item) => item.section === section.key)}
+          section={RULES_SECTION}
+          items={items.filter((item) => item.section === "rules")}
           readOnly={readOnly}
           accentVariant="rules"
-          onAdd={(text) => onAdd({ section: section.key, text })}
+          onAdd={(text) => onAdd({ section: "rules", text })}
           onUpdate={(id, text) => onUpdate(id, text)}
           onRemove={onRemove}
         />
-      ))}
+
+        <ManualSectionCard
+          section={AFFIRMATIONS_SECTION}
+          items={items.filter((item) => item.section === "affirmations")}
+          readOnly={readOnly}
+          accentVariant="affirmations"
+          onAdd={(text) => onAdd({ section: "affirmations", text })}
+          onUpdate={(id, text) => onUpdate(id, text)}
+          onRemove={onRemove}
+        />
+      </div>
 
       <VisualizationSection
         items={items.filter((item) => item.section === "visualization")}
@@ -122,17 +132,19 @@ export function OperatingManualTab({
         onRemove={onRemove}
       />
 
-      {TEXT_SECTIONS_BOTTOM.map((section) => (
-        <ManualSectionCard
-          key={section.key}
-          section={section}
-          items={items.filter((item) => item.section === section.key)}
-          readOnly={readOnly}
-          onAdd={(text) => onAdd({ section: section.key, text })}
-          onUpdate={(id, text) => onUpdate(id, text)}
-          onRemove={onRemove}
-        />
-      ))}
+      <div className="grid gap-5 md:grid-cols-2">
+        {TEXT_SECTIONS_BOTTOM.map((section) => (
+          <ManualSectionCard
+            key={section.key}
+            section={section}
+            items={items.filter((item) => item.section === section.key)}
+            readOnly={readOnly}
+            onAdd={(text) => onAdd({ section: section.key, text })}
+            onUpdate={(id, text) => onUpdate(id, text)}
+            onRemove={onRemove}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -155,7 +167,7 @@ function ManualSectionCard({
   };
   items: readonly ManualItem[];
   readOnly: boolean;
-  accentVariant?: "default" | "rules" | "purpose";
+  accentVariant?: "default" | "rules" | "affirmations" | "purpose";
   onAdd: (text: string) => Promise<unknown>;
   onUpdate: (id: Id<"manualItems">, text: string) => Promise<unknown>;
   onRemove: (id: Id<"manualItems">) => Promise<unknown>;
@@ -171,6 +183,8 @@ function ManualSectionCard({
   const inputId = useId();
   const purposeStyle = accentVariant === "purpose";
   const rulesStyle = accentVariant === "rules";
+  const affirmationsStyle = accentVariant === "affirmations";
+  const showDescriptionOnMobile = items.length === 0 || adding || managing;
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -216,35 +230,44 @@ function ManualSectionCard({
     <section
       className={
         rulesStyle
-          ? "rounded-2xl border border-accent/30 border-l-4 border-l-accent bg-accent-soft/35 p-5 dark:bg-accent/[0.06]"
-          : purposeStyle
-            ? "rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.08] via-card to-orange-500/[0.04] p-5"
-            : "rounded-xl border border-line bg-card p-5"
+          ? "rounded-xl border border-accent/20 bg-pastel-coral p-4 sm:p-5"
+          : affirmationsStyle
+            ? "rounded-xl border border-blue-500/20 bg-pastel-sky p-4 sm:p-5"
+            : purposeStyle
+              ? "rounded-xl border border-amber-500/20 bg-pastel-amber p-4 sm:p-5"
+              : "rounded-xl border border-line bg-card p-4 sm:p-5"
       }
     >
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {rulesStyle && (
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
-              <Flame size={16} aria-hidden="true" />
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-accent sm:size-8">
+              <Flame size={15} aria-hidden="true" />
+            </span>
+          )}
+          {affirmationsStyle && (
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-blue-600 dark:text-blue-300 sm:size-8">
+              <Sun size={15} aria-hidden="true" />
             </span>
           )}
           {purposeStyle && (
-            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
-              <Compass size={17} aria-hidden="true" />
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-card text-amber-700 dark:text-amber-300 sm:size-8">
+              <Compass size={15} aria-hidden="true" />
             </span>
           )}
           <div className="min-w-0">
-            <h2
-              className={
-                rulesStyle || purposeStyle
-                  ? "text-base font-bold tracking-tight"
-                  : "text-sm font-semibold"
-              }
-            >
+            <h2 className="text-base font-semibold tracking-tight text-ink sm:text-lg">
               {section.title}
             </h2>
-            <p className="mt-0.5 text-xs text-muted">{section.description}</p>
+            <p
+              className={
+                showDescriptionOnMobile
+                  ? "mt-0.5 text-[12px] text-muted"
+                  : "mt-0.5 hidden text-[12px] text-muted sm:block"
+              }
+            >
+              {section.description}
+            </p>
           </div>
         </div>
 
@@ -378,11 +401,11 @@ function ManualSectionCard({
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={
-                          rulesStyle
-                            ? "text-base font-bold leading-snug tracking-tight text-ink"
+                          rulesStyle || affirmationsStyle
+                            ? "text-[15px] font-semibold leading-snug tracking-tight text-ink sm:text-base"
                             : purposeStyle
-                              ? "text-sm font-semibold leading-relaxed text-ink"
-                              : "text-sm leading-relaxed text-ink"
+                              ? "text-[14px] font-semibold leading-relaxed text-ink"
+                              : "text-[14px] leading-relaxed text-ink"
                         }
                       >
                         {item.text}

@@ -69,6 +69,7 @@ function cleanSubtasks(
         id: string;
         text: string;
         done: boolean;
+        status?: "not_started" | "in_progress" | "done";
         points?: number;
       }[]
     | undefined,
@@ -86,6 +87,7 @@ function cleanSubtasks(
       id,
       text: cleanSubtaskText(item.text),
       done: item.done,
+      ...(item.status === undefined ? {} : { status: item.status }),
       ...(points === undefined ? {} : { points }),
     };
   });
@@ -303,8 +305,42 @@ export const toggleSubtask = mutation({
     const { task } = await ownTask(ctx, args.id);
     const existing = task.subtasks ?? [];
     await ctx.db.patch(task._id, {
+      subtasks: existing.map((item) => {
+        if (item.id !== args.subtaskId) {
+          return item;
+        }
+        const done = !item.done;
+        return {
+          ...item,
+          done,
+          ...(item.status !== undefined
+            ? { status: done ? ("done" as const) : ("not_started" as const) }
+            : {}),
+        };
+      }),
+    });
+  },
+});
+
+export const setSubtaskStatus = mutation({
+  args: {
+    id: v.id("tasks"),
+    date: v.string(),
+    subtaskId: v.string(),
+    status: taskStatusValidator,
+  },
+  handler: async (ctx, args) => {
+    const { task } = await ownTask(ctx, args.id);
+    const existing = task.subtasks ?? [];
+    await ctx.db.patch(task._id, {
       subtasks: existing.map((item) =>
-        item.id === args.subtaskId ? { ...item, done: !item.done } : item,
+        item.id === args.subtaskId
+          ? {
+              ...item,
+              status: args.status,
+              done: args.status === "done",
+            }
+          : item,
       ),
     });
   },

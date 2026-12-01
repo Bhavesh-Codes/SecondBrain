@@ -234,6 +234,30 @@ export default function Today() {
     });
   });
 
+  const setSubtaskStatusMutation = useMutation(
+    api.tasks.setSubtaskStatus,
+  ).withOptimisticUpdate((store, args) => {
+    const current = store.getQuery(api.today.todayBundle, { date: args.date });
+    if (current === undefined) {
+      return;
+    }
+    store.setQuery(api.today.todayBundle, { date: args.date }, {
+      ...current,
+      tasks: current.tasks.map((task) =>
+        task._id === args.id
+          ? {
+              ...task,
+              subtasks: (task.subtasks ?? []).map((item) =>
+                item.id === args.subtaskId
+                  ? { ...item, status: args.status, done: args.status === "done" }
+                  : item,
+              ),
+            }
+          : task,
+      ),
+    });
+  });
+
   const removeSubtaskMutation = useMutation(
     api.tasks.removeSubtask,
   ).withOptimisticUpdate((store, args) => {
@@ -303,6 +327,8 @@ export default function Today() {
       }),
     toggleSubtask: (id, subtaskId) =>
       toggleSubtaskMutation({ id, date, subtaskId }),
+    setSubtaskStatus: (id, subtaskId, status: TaskStatus) =>
+      setSubtaskStatusMutation({ id, date, subtaskId, status }),
     removeSubtask: (id, subtaskId) =>
       removeSubtaskMutation({ id, date, subtaskId }),
   };
@@ -337,18 +363,20 @@ export default function Today() {
   const focusMinutesToday = Math.floor(bundle.todayFocusSeconds / 60);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-          <p className="mt-0.5 text-sm text-muted">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-5">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-4xl">
+            Today
+          </h1>
+          <p className="text-[15px] text-muted tabular-nums">
             {formatDateShort(date)} {date.slice(0, 4)}
           </p>
         </div>
         {focusMinutesToday > 0 && (
-          <span className="rounded-full bg-sidebar px-3 py-1 text-xs font-medium text-muted tabular-nums">
-            Focused today: {focusMinutesToday}m
-          </span>
+          <p className="text-[13px] font-medium text-muted tabular-nums">
+            Focused today: <span className="text-ink">{focusMinutesToday}m</span>
+          </p>
         )}
       </header>
 
@@ -361,130 +389,135 @@ export default function Today() {
       )}
 
       {bundle.todayLock !== null && (
-        <section className="rounded-xl border border-accent/30 bg-accent-soft px-5 py-4 dark:bg-accent/10">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-card text-accent shadow-sm">
+        <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-accent/25 bg-pastel-coral px-5 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-card text-accent">
               <Pin size={17} aria-hidden="true" />
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold tracking-wide text-accent uppercase">
-                Locked in last night
-              </p>
-              <p className="truncate text-sm font-semibold">
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-semibold text-ink">
                 {bundle.todayLock.title}
               </p>
-              <p className="text-xs text-muted">
-                {bundle.todayLock.startTime ?? "No time set"} ·{" "}
+              <p className="text-[13px] text-muted tabular-nums">
+                Locked in last night · {bundle.todayLock.startTime ?? "No time set"} ·{" "}
                 {bundle.todayLock.points} pts ·{" "}
                 {bundle.todayLock.alarmSet ? "Alarm set" : "No alarm"}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => void scheduleLock({ today: date })}
-              disabled={readOnly}
-              className="min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Schedule into Today
-            </button>
           </div>
-        </section>
-      )}
-
-      <TaskSection
-        tasks={bundle.tasks}
-        pillars={pillars}
-        readOnly={readOnly}
-        actions={actions}
-        onFocus={(taskId) => {
-          setFocusTaskId(taskId);
-          focusSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
-        }}
-      />
-
-      {(bundle.activeFocus !== null || focusTaskId !== null) && (
-        <div ref={focusSectionRef}>
-          <FocusTimer
-            activeSession={bundle.activeFocus}
-            latestCompletedId={bundle.latestCompletedFocus?._id ?? null}
-            todayFocusSeconds={bundle.todayFocusSeconds}
-            tasks={bundle.tasks}
-            selectedTaskId={focusTaskId}
-            readOnly={readOnly}
-            onStart={(plannedMinutes, taskId) =>
-              startFocus({ plannedMinutes, taskId })
-            }
-            onPause={(id) => pauseFocus({ id })}
-            onResume={(id) => resumeFocus({ id })}
-            onComplete={async (id) => {
-              await completeFocus({ id });
-              setFocusTaskId(null);
-            }}
-            onCancel={async (id) => {
-              await cancelFocus({ id });
-              setFocusTaskId(null);
-            }}
-            onDismiss={() => setFocusTaskId(null)}
-          />
-        </div>
-      )}
-
-      {sunday ? (
-        <section className="rounded-xl border border-line bg-card p-5">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <CalendarRange size={16} aria-hidden="true" />
-            Rest &amp; review
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            Sunday scores nothing. Review the week, record the shortcoming, and
-            set up Monday.
-          </p>
-          <Link
-            to="/weekly"
-            className="mt-4 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white"
+          <button
+            type="button"
+            onClick={() => void scheduleLock({ today: date })}
+            disabled={readOnly}
+            className="min-h-10 shrink-0 rounded-lg bg-accent px-4 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Open the Sunday review
-            <ArrowRight size={16} aria-hidden="true" />
-          </Link>
+            Schedule into Today
+          </button>
         </section>
-      ) : (
-        <BudgetCard tasks={bundle.tasks} pillars={pillars} />
       )}
 
-      <HourSubtraction
-        tasks={bundle.tasks}
-        freeHours={bundle.dayPlan?.freeHours ?? 0}
-        readOnly={readOnly}
-        onSave={(freeHours) => setFreeHours({ date, freeHours })}
-      />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+        <div className="min-w-0 space-y-6">
+          <TaskSection
+            tasks={bundle.tasks}
+            pillars={pillars}
+            readOnly={readOnly}
+            actions={actions}
+            onFocus={(taskId) => {
+              setFocusTaskId(taskId);
+              focusSectionRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "nearest",
+              });
+            }}
+          />
 
-      <SideBuckets
-        priorities={bundle.weeklyPriorities}
-        errands={bundle.errands}
-        readOnly={readOnly}
-        onAddPriority={(text) => addPriority({ weekStart: weekStart(date), text })}
-        onTogglePriority={(id) => togglePriority({ id })}
-        onRemovePriority={(id) => removePriority({ id })}
-        onAddErrand={(text) => addErrand({ text })}
-        onToggleErrand={(id) => toggleErrand({ id })}
-        onRemoveErrand={(id) => removeErrand({ id })}
-      />
+          {(bundle.activeFocus !== null || focusTaskId !== null) && (
+            <div ref={focusSectionRef}>
+              <FocusTimer
+                activeSession={bundle.activeFocus}
+                latestCompletedId={bundle.latestCompletedFocus?._id ?? null}
+                todayFocusSeconds={bundle.todayFocusSeconds}
+                tasks={bundle.tasks}
+                selectedTaskId={focusTaskId}
+                readOnly={readOnly}
+                onStart={(plannedMinutes, taskId) =>
+                  startFocus({ plannedMinutes, taskId })
+                }
+                onPause={(id) => pauseFocus({ id })}
+                onResume={(id) => resumeFocus({ id })}
+                onComplete={async (id) => {
+                  await completeFocus({ id });
+                  setFocusTaskId(null);
+                }}
+                onCancel={async (id) => {
+                  await cancelFocus({ id });
+                  setFocusTaskId(null);
+                }}
+                onDismiss={() => setFocusTaskId(null)}
+              />
+            </div>
+          )}
+        </div>
 
-      <NightlyClose
-        targetDate={targetDate}
-        lock={bundle.tomorrowLock}
-        readOnly={readOnly}
-        now={now}
-        timezone={timezone}
-        onSave={saveLock}
-        onClear={() => clearNightlyLock(targetDate)}
-      />
+        <aside className="min-w-0 space-y-5">
+          {sunday ? (
+            <section className="rounded-xl border border-line bg-card p-5 space-y-3">
+              <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+                <CalendarRange size={17} aria-hidden="true" />
+                Rest &amp; review
+              </h2>
+              <p className="text-[15px] text-muted">
+                Sunday scores nothing. Review the week, record the shortcoming,
+                and set up Monday.
+              </p>
+              <Link
+                to="/weekly"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
+              >
+                Open the Sunday review
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </section>
+          ) : (
+            <BudgetCard tasks={bundle.tasks} pillars={pillars} />
+          )}
 
-      <p className="flex items-center justify-center gap-1.5 pb-2 text-[11px] text-muted">
-        <Sparkles size={12} aria-hidden="true" />
+          <HourSubtraction
+            tasks={bundle.tasks}
+            freeHours={bundle.dayPlan?.freeHours ?? 0}
+            readOnly={readOnly}
+            onSave={(freeHours) => setFreeHours({ date, freeHours })}
+          />
+
+          <SideBuckets
+            priorities={bundle.weeklyPriorities}
+            errands={bundle.errands}
+            readOnly={readOnly}
+            onAddPriority={(text) =>
+              addPriority({ weekStart: weekStart(date), text })
+            }
+            onTogglePriority={(id) => togglePriority({ id })}
+            onRemovePriority={(id) => removePriority({ id })}
+            onAddErrand={(text) => addErrand({ text })}
+            onToggleErrand={(id) => toggleErrand({ id })}
+            onRemoveErrand={(id) => removeErrand({ id })}
+          />
+
+          <NightlyClose
+            targetDate={targetDate}
+            lock={bundle.tomorrowLock}
+            readOnly={readOnly}
+            now={now}
+            timezone={timezone}
+            onSave={saveLock}
+            onClear={() => clearNightlyLock(targetDate)}
+          />
+        </aside>
+      </div>
+
+      <p className="flex items-center justify-center gap-1.5 pt-2 text-[13px] text-muted">
+        <Sparkles size={13} aria-hidden="true" />
         Scores update the moment a task is done.
       </p>
     </div>
@@ -493,11 +526,13 @@ export default function Today() {
 
 function TodaySkeleton() {
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <div className="h-8 w-28 animate-pulse rounded-md bg-hover" />
-      <div className="h-32 animate-pulse rounded-xl bg-hover" />
-      <div className="h-48 animate-pulse rounded-xl bg-hover" />
-      <div className="h-64 animate-pulse rounded-xl bg-hover" />
+    <div className="space-y-8">
+      <div className="h-12 w-40 animate-pulse rounded bg-sidebar" />
+      <div className="h-px bg-line" />
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="h-72 animate-pulse rounded bg-sidebar/70" />
+        <div className="h-72 animate-pulse rounded bg-sidebar/70" />
+      </div>
     </div>
   );
 }

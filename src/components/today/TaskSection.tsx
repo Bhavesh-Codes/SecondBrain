@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
@@ -8,7 +8,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  CircleDot,
   GripVertical,
   ListChecks,
   MoreHorizontal,
@@ -19,15 +18,18 @@ import {
   X,
 } from "lucide-react";
 import {
-  PILLAR_BADGE_CLASSES,
   PILLAR_COLORS,
   POINT_WEIGHTS,
   TASK_POINTS,
-  TASK_STATUSES,
   TASK_STATUS_LABELS,
   type PillarSetting,
   type TaskStatus,
 } from "../../lib/config";
+import {
+  NEXT_TASK_STATUS,
+  StatusBox,
+  resolveItemStatus,
+} from "../StatusBox";
 import { isInvalidTimeBlock } from "../../lib/scoring";
 import { parseTimeToMinutes } from "../../lib/dates";
 import type {
@@ -49,21 +51,6 @@ interface TaskSectionProps {
   requireTimes?: boolean;
   onFocus?: (taskId: TodayTask["_id"]) => void;
 }
-
-const NEXT_STATUS: Record<TaskStatus, TaskStatus> = {
-  not_started: "in_progress",
-  in_progress: "done",
-  done: "not_started",
-};
-
-const STATUS_SEGMENT_STYLES: Record<TaskStatus, string> = {
-  not_started:
-    "bg-card text-ink shadow-xs border-line",
-  in_progress:
-    "bg-amber-500/15 text-amber-700 border-amber-500/35 dark:bg-amber-500/20 dark:text-amber-300",
-  done:
-    "bg-emerald-500/15 text-emerald-700 border-emerald-500/35 dark:bg-emerald-500/20 dark:text-emerald-300",
-};
 
 export function TaskSection({
   tasks,
@@ -116,16 +103,18 @@ export function TaskSection({
 
   return (
     <section className="rounded-xl border border-line bg-card">
-      <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <div className="flex items-end justify-between gap-3 border-b border-line px-5 py-4">
         <div>
-          <h2 className="text-sm font-semibold">{title}</h2>
-          <p className="mt-0.5 text-xs text-muted">{description}</p>
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
+            {title}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted">{description}</p>
         </div>
         {!readOnly && !adding && (
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-white"
+            className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
           >
             <Plus size={16} aria-hidden="true" />
             Add task
@@ -134,7 +123,7 @@ export function TaskSection({
       </div>
 
       {adding && (
-        <div className="border-b border-line px-5 py-4">
+        <div className="panel-reveal border-b border-line bg-surface/60 px-5 py-4">
           <TaskForm
             pillars={pillars}
             requireTimes={requireTimes}
@@ -148,8 +137,8 @@ export function TaskSection({
       )}
 
       {tasks.length === 0 ? (
-        <div className="px-5 py-10 text-center">
-          <p className="text-sm text-muted">{emptyText}</p>
+        <div className="px-5 py-12 text-center">
+          <p className="text-[15px] text-muted">{emptyText}</p>
         </div>
       ) : (
         <ul className="divide-y divide-line">
@@ -179,6 +168,9 @@ export function TaskSection({
                 }
                 onToggleSubtask={(subtaskId) =>
                   actions.toggleSubtask(task._id, subtaskId)
+                }
+                onSetSubtaskStatus={(subtaskId, status) =>
+                  actions.setSubtaskStatus(task._id, subtaskId, status)
                 }
                 onRemoveSubtask={(subtaskId) =>
                   actions.removeSubtask(task._id, subtaskId)
@@ -222,7 +214,8 @@ function TaskRow({
   onEdit,
   onFocus,
   onAddSubtask,
-  onToggleSubtask,
+  onToggleSubtask: _onToggleSubtask,
+  onSetSubtaskStatus,
   onRemoveSubtask,
 }: {
   task: TodayTask;
@@ -238,6 +231,7 @@ function TaskRow({
   onFocus?: () => void;
   onAddSubtask: (text: string, points?: number) => Promise<unknown>;
   onToggleSubtask: (subtaskId: string) => Promise<unknown>;
+  onSetSubtaskStatus: (subtaskId: string, status: TaskStatus) => Promise<unknown>;
   onRemoveSubtask: (subtaskId: string) => Promise<unknown>;
 }) {
   const done = task.status === "done";
@@ -247,28 +241,41 @@ function TaskRow({
   const missingTime = !task.startTime || !task.until;
 
   const subtasks = task.subtasks ?? [];
-  const [subtasksOpen, setSubtasksOpen] = useState(subtasks.length > 0);
+  const [subtasksOpen, setSubtasksOpen] = useState(
+    subtasks.length > 0 && !done,
+  );
   const [addingSubtask, setAddingSubtask] = useState(false);
   const [actionsOpen, setActionsOpen] = useState(false);
+  const prevStatusRef = useRef<TaskStatus>(task.status);
 
-  const completedSubtasks = subtasks.filter((item) => item.done).length;
+  useEffect(() => {
+    if (prevStatusRef.current !== "done" && task.status === "done") {
+      setSubtasksOpen(false);
+      setAddingSubtask(false);
+    }
+    prevStatusRef.current = task.status;
+  }, [task.status]);
+
+  const completedSubtasks = subtasks.filter(
+    (item) => resolveItemStatus(item) === "done",
+  ).length;
   const totalSubPoints = subtasks.reduce(
     (sum, item) => sum + (item.points ?? 0),
     0,
   );
   const earnedSubPoints = subtasks.reduce(
-    (sum, item) => sum + (item.done ? (item.points ?? 0) : 0),
+    (sum, item) =>
+      sum + (resolveItemStatus(item) === "done" ? (item.points ?? 0) : 0),
     0,
   );
 
   return (
     <div
-      className={`border-l-4 transition-colors ${
-        inProgress ? "bg-amber-500/[0.06]" : ""
-      } ${done ? "opacity-75" : ""}`}
-      style={{ borderLeftColor: PILLAR_COLORS[task.pillar] }}
+      className={`transition-colors ${
+        inProgress ? "bg-pastel-amber/60" : ""
+      } ${done ? "opacity-70" : ""}`}
     >
-      <div className="px-3.5 py-3.5 sm:px-5">
+      <div className="px-4 py-4 sm:px-5">
         {/* Top row: status toggle + title + desktop actions / mobile overflow */}
         <div className="flex items-start gap-2.5">
           <span
@@ -282,23 +289,20 @@ function TaskRow({
           {/* 3-state visual status button */}
           <button
             type="button"
-            onClick={() => onStatus(NEXT_STATUS[task.status])}
+            onClick={() => {
+              const next = NEXT_TASK_STATUS[task.status];
+              if (next === "done") {
+                setSubtasksOpen(false);
+                setAddingSubtask(false);
+              }
+              onStatus(next);
+            }}
             disabled={readOnly}
-            aria-label={`${task.title}: ${TASK_STATUS_LABELS[task.status]}. Click to mark ${TASK_STATUS_LABELS[NEXT_STATUS[task.status]]}.`}
+            aria-label={`${task.title}: ${TASK_STATUS_LABELS[task.status]}. Click to mark ${TASK_STATUS_LABELS[NEXT_TASK_STATUS[task.status]]}.`}
             title={`Status: ${TASK_STATUS_LABELS[task.status]} (click to advance)`}
             className="-ml-1 grid size-10 shrink-0 place-items-center rounded-lg hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {done ? (
-              <span className="grid size-6 place-items-center rounded-md bg-emerald-600 text-white">
-                <Check size={15} strokeWidth={2.5} aria-hidden="true" />
-              </span>
-            ) : inProgress ? (
-              <span className="grid size-6 place-items-center rounded-md border-2 border-amber-500 bg-amber-500/15 text-amber-600 dark:text-amber-400">
-                <CircleDot size={13} strokeWidth={2.5} aria-hidden="true" />
-              </span>
-            ) : (
-              <span className="size-6 rounded-md border-2 border-muted/50 bg-surface" />
-            )}
+            <StatusBox status={task.status} size="md" />
           </button>
 
           <div className="min-w-0 flex-1 pt-1">
@@ -336,11 +340,9 @@ function TaskRow({
               </div>
             </div>
 
-            {/* Metadata line: never squeezed */}
-            <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-muted">
-              <span
-                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${PILLAR_BADGE_CLASSES[task.pillar]}`}
-              >
+            {/* Metadata line: clean typographic hierarchy */}
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ink">
                 <span
                   className="size-2 rounded-full"
                   style={{ backgroundColor: PILLAR_COLORS[task.pillar] }}
@@ -349,16 +351,20 @@ function TaskRow({
                 {pillar?.label ?? task.pillar}
               </span>
 
-              <span className="whitespace-nowrap rounded bg-sidebar px-2 py-0.5 font-semibold text-ink">
+              <span aria-hidden="true">·</span>
+
+              <span className="whitespace-nowrap font-semibold text-ink tabular-nums">
                 {task.points} pts
               </span>
+
+              <span aria-hidden="true">·</span>
 
               {missingTime ? (
                 <button
                   type="button"
                   onClick={onEdit}
                   disabled={readOnly}
-                  className="flex items-center gap-1 whitespace-nowrap rounded font-medium text-accent hover:underline disabled:no-underline"
+                  className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline disabled:no-underline"
                 >
                   <CalendarPlus size={13} aria-hidden="true" />
                   Add time
@@ -375,91 +381,70 @@ function TaskRow({
               )}
 
               {task.alarmSet && (
-                <span className="flex items-center gap-1 whitespace-nowrap text-emerald-600 dark:text-emerald-400">
-                  <Bell size={13} aria-hidden="true" />
-                  Alarm
-                </span>
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="flex items-center gap-1 whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+                    <Bell size={13} aria-hidden="true" />
+                    Alarm
+                  </span>
+                </>
               )}
 
               {subtasks.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setSubtasksOpen((open) => !open)}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-sidebar px-2 py-0.5 text-xs font-medium text-ink hover:bg-hover"
-                  aria-expanded={subtasksOpen}
-                >
-                  {subtasksOpen ? (
-                    <ChevronDown size={13} aria-hidden="true" />
-                  ) : (
-                    <ChevronRight size={13} aria-hidden="true" />
-                  )}
-                  <ListChecks size={13} aria-hidden="true" />
-                  <span>
-                    {completedSubtasks}/{subtasks.length}
-                  </span>
-                  {totalSubPoints > 0 && (
-                    <span className="text-muted">
-                      · {earnedSubPoints}/{totalSubPoints} sub-pts
+                <>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    onClick={() => setSubtasksOpen((open) => !open)}
+                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-ink hover:text-accent"
+                    aria-expanded={subtasksOpen}
+                  >
+                    {subtasksOpen ? (
+                      <ChevronDown size={13} aria-hidden="true" />
+                    ) : (
+                      <ChevronRight size={13} aria-hidden="true" />
+                    )}
+                    <ListChecks size={13} aria-hidden="true" />
+                    <span className="tabular-nums">
+                      {completedSubtasks}/{subtasks.length}
                     </span>
-                  )}
-                </button>
+                    {totalSubPoints > 0 && (
+                      <span className="text-muted tabular-nums">
+                        ({earnedSubPoints}/{totalSubPoints} sub-pts)
+                      </span>
+                    )}
+                  </button>
+                </>
               )}
             </div>
 
-            {/* Status segmented bar + Add subtask */}
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <div
-                role="radiogroup"
-                aria-label={`Status for ${task.title}`}
-                className="inline-flex rounded-lg border border-line bg-sidebar p-0.5"
-              >
-                {TASK_STATUSES.map((status) => {
-                  const active = task.status === status;
-                  return (
-                    <button
-                      key={status}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      disabled={readOnly}
-                      onClick={() => onStatus(status)}
-                      className={`whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                        active
-                          ? STATUS_SEGMENT_STYLES[status]
-                          : "border-transparent text-muted hover:text-ink"
-                      }`}
-                    >
-                      {TASK_STATUS_LABELS[status]}
-                    </button>
-                  );
-                })}
-              </div>
+            {/* Inline Focus & Subtask triggers */}
+            {!readOnly && (
+              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                {onFocus && (
+                  <button
+                    type="button"
+                    onClick={onFocus}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover"
+                  >
+                    <Play size={12} className="text-accent" aria-hidden="true" />
+                    Focus
+                  </button>
+                )}
 
-              {!readOnly && onFocus && (
-                <button
-                  type="button"
-                  onClick={onFocus}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink hover:bg-hover"
-                >
-                  <Play size={12} className="text-accent" aria-hidden="true" />
-                  Focus
-                </button>
-              )}
-
-              {!readOnly && (
                 <button
                   type="button"
                   onClick={() => {
                     setSubtasksOpen(true);
                     setAddingSubtask(true);
                   }}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-medium text-muted hover:bg-hover hover:text-ink"
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink"
                 >
                   <Plus size={13} aria-hidden="true" />
                   Subtask
                 </button>
-              )}
-            </div>
+              </div>
+            )}
 
             {/* Mobile expandable actions bar */}
             {actionsOpen && (
@@ -479,65 +464,75 @@ function TaskRow({
                 />
               </div>
             )}
+
+            {/* Nested subtasks inside the parent task column */}
+            {(subtasksOpen && subtasks.length > 0) || addingSubtask ? (
+              <div className="panel-reveal mt-3 rounded-lg bg-sidebar/45 px-3 py-2.5">
+                {subtasks.length > 0 && (
+                  <ul className="space-y-1">
+                    {subtasks.map((item) => {
+                      const subStatus = resolveItemStatus(item);
+                      const nextSubStatus = NEXT_TASK_STATUS[subStatus];
+                      const subDone = subStatus === "done";
+                      return (
+                        <li
+                          key={item.id}
+                          className="flex items-center gap-2 text-[14px]"
+                        >
+                          <button
+                            type="button"
+                            disabled={readOnly}
+                            onClick={() =>
+                              void onSetSubtaskStatus(item.id, nextSubStatus)
+                            }
+                            aria-label={`Subtask ${item.text}: ${TASK_STATUS_LABELS[subStatus]}. Click to mark ${TASK_STATUS_LABELS[nextSubStatus]}.`}
+                            title={`Status: ${TASK_STATUS_LABELS[subStatus]} (click to advance)`}
+                            className="-ml-1 grid size-8 shrink-0 place-items-center rounded-md hover:bg-hover/70 disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            <StatusBox status={subStatus} size="sm" />
+                          </button>
+                          <span
+                            className={`min-w-0 flex-1 ${
+                              subDone ? "text-muted line-through" : "text-ink"
+                            }`}
+                          >
+                            {item.text}
+                          </span>
+                          {item.points !== undefined && (
+                            <span className="shrink-0 whitespace-nowrap text-[13px] font-medium text-muted tabular-nums">
+                              +{item.points} pts
+                            </span>
+                          )}
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              onClick={() => void onRemoveSubtask(item.id)}
+                              className="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-hover hover:text-accent"
+                              aria-label={`Remove subtask ${item.text}`}
+                            >
+                              <X size={14} aria-hidden="true" />
+                            </button>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+
+                {addingSubtask && !readOnly && (
+                  <InlineSubtaskForm
+                    onAdd={async (text, points) => {
+                      await onAddSubtask(text, points);
+                      setAddingSubtask(false);
+                    }}
+                    onCancel={() => setAddingSubtask(false)}
+                  />
+                )}
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
-
-      {(subtasksOpen && subtasks.length > 0) || addingSubtask ? (
-        <div className="border-t border-line/70 bg-sidebar/30 px-4 py-3 pl-12 sm:pl-16">
-          {subtasks.length > 0 && (
-            <ul className="space-y-2">
-              {subtasks.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center gap-2.5 text-sm"
-                >
-                  <input
-                    type="checkbox"
-                    checked={item.done}
-                    disabled={readOnly}
-                    onChange={() => void onToggleSubtask(item.id)}
-                    aria-label={`Mark subtask ${item.text} ${item.done ? "not done" : "done"}`}
-                    className="size-4.5 shrink-0 cursor-pointer accent-[var(--color-accent)] disabled:cursor-not-allowed"
-                  />
-                  <span
-                    className={`min-w-0 flex-1 ${
-                      item.done ? "text-muted line-through" : "text-ink"
-                    }`}
-                  >
-                    {item.text}
-                  </span>
-                  {item.points !== undefined && (
-                    <span className="shrink-0 whitespace-nowrap rounded bg-sidebar px-2 py-0.5 text-xs font-medium text-muted tabular-nums">
-                      +{item.points} pts
-                    </span>
-                  )}
-                  {!readOnly && (
-                    <button
-                      type="button"
-                      onClick={() => void onRemoveSubtask(item.id)}
-                      className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent"
-                      aria-label={`Remove subtask ${item.text}`}
-                    >
-                      <X size={15} aria-hidden="true" />
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {addingSubtask && !readOnly && (
-            <InlineSubtaskForm
-              onAdd={async (text, points) => {
-                await onAddSubtask(text, points);
-                setAddingSubtask(false);
-              }}
-              onCancel={() => setAddingSubtask(false)}
-            />
-          )}
-        </div>
-      ) : null}
     </div>
   );
 }

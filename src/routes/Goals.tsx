@@ -4,7 +4,7 @@ import type { Id } from "../../convex/_generated/dataModel";
 import { useCachedQuery } from "../hooks/useCachedQuery";
 import { useClock } from "../hooks/useClock";
 import { useSettings } from "../hooks/useSettings";
-import { DEFAULT_PILLAR_SETTINGS } from "../lib/config";
+import { DEFAULT_PILLAR_SETTINGS, type TaskStatus } from "../lib/config";
 import { browserTimeZone, todayInTimeZone } from "../lib/dates";
 import { PrimaryGoalCard } from "../components/goals/PrimaryGoalCard";
 import { DeadlinesPanel } from "../components/goals/DeadlinesPanel";
@@ -50,6 +50,29 @@ export default function Goals() {
 
   const addMilestone = useMutation(api.goals.addMilestone);
   const toggleMilestone = useMutation(api.goals.toggleMilestone);
+  const setMilestoneStatus = useMutation(
+    api.goals.setMilestoneStatus,
+  ).withOptimisticUpdate((store, args) => {
+    const current = store.getQuery(api.goals.goalsBundle, {});
+    if (current === undefined) {
+      return;
+    }
+    store.setQuery(api.goals.goalsBundle, {}, {
+      ...current,
+      deadlines: current.deadlines.map((row) =>
+        row._id === args.id
+          ? {
+              ...row,
+              milestones: (row.milestones ?? []).map((m) =>
+                m.id === args.milestoneId
+                  ? { ...m, status: args.status, done: args.status === "done" }
+                  : m,
+              ),
+            }
+          : row,
+      ),
+    });
+  });
   const removeMilestone = useMutation(api.goals.removeMilestone);
 
   const toggleDeadline = useMutation(
@@ -123,10 +146,12 @@ export default function Goals() {
   const pillars = bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
-        <p className="mt-0.5 text-sm text-muted">
+    <div className="mx-auto w-full max-w-5xl space-y-8">
+      <header className="border-b border-line pb-5">
+        <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-4xl">
+          Goals
+        </h1>
+        <p className="mt-1 text-[15px] text-muted">
           Primary goal, secondary goals with milestones and what works.
         </p>
       </header>
@@ -154,6 +179,9 @@ export default function Goals() {
         }
         onToggleMilestone={(id, milestoneId) =>
           toggleMilestone({ id, milestoneId })
+        }
+        onSetMilestoneStatus={(id, milestoneId, status: TaskStatus) =>
+          setMilestoneStatus({ id, milestoneId, status })
         }
         onRemoveMilestone={(id, milestoneId) =>
           removeMilestone({ id, milestoneId })

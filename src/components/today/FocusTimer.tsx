@@ -221,31 +221,31 @@ export function FocusTimer({
         : Math.min(100, (elapsed / activeSession.plannedSeconds) * 100);
 
     return (
-      <section className="rounded-xl border border-accent/30 bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <section className="rounded-xl border border-accent/30 bg-pastel-coral p-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="flex items-center gap-2">
             <Timer size={18} className="text-accent" aria-hidden="true" />
             <div>
-              <h2 className="text-sm font-semibold">
+              <h2 className="text-lg font-semibold tracking-tight text-ink">
                 {activeSession.status === "paused"
                   ? "Focus paused"
                   : "Focus session active"}
               </h2>
               {attachedTask && (
-                <p className="text-xs text-muted">{attachedTask.title}</p>
+                <p className="text-[13px] text-muted">{attachedTask.title}</p>
               )}
             </div>
           </div>
-          <span className="rounded-full bg-sidebar px-2.5 py-0.5 text-xs font-medium text-muted tabular-nums">
+          <span className="text-[13px] font-medium text-muted tabular-nums">
             Focused today: {formatFocusTotal(todayFocusSeconds)}
           </span>
         </div>
 
-        <p className="mt-4 text-center text-4xl font-bold tracking-tight tabular-nums sm:text-5xl">
+        <p className="mt-5 text-center text-5xl font-bold tracking-tight tabular-nums text-ink sm:text-6xl">
           {formatClock(remaining)}
         </p>
 
-        <div className="mt-4 h-2 overflow-hidden rounded-full bg-sidebar">
+        <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-sidebar">
           <div
             className="h-full rounded-full bg-accent transition-[width] duration-300"
             style={{ width: `${progress}%` }}
@@ -333,25 +333,27 @@ export function FocusTimer({
 
   return (
     <section className="rounded-xl border border-line bg-card p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div className="flex items-center gap-2">
           <Timer size={18} className="text-accent" aria-hidden="true" />
           <div>
-            <h2 className="text-sm font-semibold">Focus timer</h2>
-            <p className="text-xs text-muted">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              Focus timer
+            </h2>
+            <p className="text-[13px] text-muted">
               Server-synced timer that credits time even if you lock your phone.
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full bg-sidebar px-2.5 py-0.5 text-xs font-medium text-muted tabular-nums">
+        <div className="flex items-center gap-3">
+          <span className="text-[13px] font-medium text-muted tabular-nums">
             Focused today: {formatFocusTotal(todayFocusSeconds)}
           </span>
           {onDismiss && (
             <button
               type="button"
               onClick={onDismiss}
-              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+              className="grid size-8 place-items-center rounded-md text-muted hover:bg-hover hover:text-ink"
               aria-label="Close focus timer"
             >
               <X size={16} aria-hidden="true" />
@@ -361,35 +363,38 @@ export function FocusTimer({
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        {PRESETS.map((preset) => {
-          const active = customMinutes.trim() === "" && minutes === preset;
-          return (
-            <button
-              key={preset}
-              type="button"
-              onClick={() => {
-                setMinutes(preset);
-                setCustomMinutes("");
-              }}
-              className={`min-h-9 rounded-lg border px-3 text-xs font-semibold tabular-nums transition-colors ${
-                active
-                  ? "border-accent/30 bg-accent-soft text-accent dark:bg-accent/15"
-                  : "border-line bg-surface text-muted hover:bg-hover hover:text-ink"
-              }`}
-            >
-              {preset} min
-            </button>
-          );
-        })}
+        <div className="inline-flex rounded-md border border-line bg-sidebar p-0.5">
+          {PRESETS.map((preset) => {
+            const active = customMinutes.trim() === "" && minutes === preset;
+            return (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => {
+                  setMinutes(preset);
+                  setCustomMinutes("");
+                }}
+                className={`min-h-8 rounded px-3 text-[13px] font-semibold tabular-nums transition-colors ${
+                  active
+                    ? "bg-card text-ink shadow-xs"
+                    : "text-muted hover:text-ink"
+                }`}
+              >
+                {preset} min
+              </button>
+            );
+          })}
+        </div>
         <input
           type="number"
+          inputMode="numeric"
           min={1}
           max={240}
           value={customMinutes}
           onChange={(event) => setCustomMinutes(event.target.value)}
           placeholder="Custom min"
           aria-label="Custom focus minutes"
-          className="h-9 w-24 rounded-lg border border-line bg-surface px-2.5 text-xs tabular-nums focus:border-accent focus:outline-none"
+          className="h-9 w-28 rounded-md border border-line bg-card px-2.5 text-[13px] tabular-nums focus:border-accent focus:outline-none"
         />
       </div>
 
@@ -398,7 +403,7 @@ export function FocusTimer({
           value={taskId}
           onChange={(event) => setTaskId(event.target.value)}
           aria-label="Attach focus session to a task"
-          className="h-10 min-w-[12rem] flex-1 rounded-lg border border-line bg-surface px-2.5 text-sm focus:border-accent focus:outline-none"
+          className="h-10 min-w-[12rem] flex-1 rounded-md border border-line bg-card px-2.5 text-[15px] focus:border-accent focus:outline-none"
         >
           <option value="">No task attached (general focus)</option>
           {tasks.map((task) => (

@@ -218,7 +218,13 @@ export const loadTemplate = mutation({
     }
 
     const manualSeeds: {
-      section: "rules" | "inDoubt" | "preventive" | "purpose" | "visualization";
+      section:
+        | "rules"
+        | "affirmations"
+        | "inDoubt"
+        | "preventive"
+        | "purpose"
+        | "visualization";
       items: { text: string; url?: string }[];
     }[] = [
       {
@@ -226,6 +232,13 @@ export const loadTemplate = mutation({
         items: [
           { text: "Start the hardest block before noon." },
           { text: "Zero-point errands never replace 8-point work." },
+        ],
+      },
+      {
+        section: "affirmations",
+        items: [
+          { text: "I execute my plan calmly regardless of how I feel in the moment." },
+          { text: "I finish what I start and honor every block on my calendar." },
         ],
       },
       {

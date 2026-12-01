@@ -66,17 +66,20 @@ export default function SignIn() {
   }
 
   return (
-    <div className="pt-safe flex min-h-dvh flex-col bg-surface px-4 py-10">
+    <div className="pt-safe flex min-h-dvh flex-col bg-surface px-4 py-12">
       <div className="flex flex-1 items-center justify-center">
         <div className="w-full max-w-sm">
           <div className="flex flex-col items-center text-center">
             <Logo />
-            <p className="mt-3 text-sm text-muted">
-              A private discipline system.
+            <h1 className="mt-4 text-2xl font-bold tracking-[-0.03em] text-ink">
+              A private discipline system
+            </h1>
+            <p className="mt-1 text-[14px] text-muted">
+              Sign in or create an account to open your workspace.
             </p>
           </div>
 
-          <div className="mt-8 rounded-2xl border border-line bg-card p-6 shadow-sm">
+          <div className="mt-7 rounded-xl border border-line bg-card p-6">
             <div
               className="grid grid-cols-2 rounded-lg bg-sidebar p-1"
               role="tablist"
@@ -87,9 +90,9 @@ export default function SignIn() {
                 role="tab"
                 aria-selected={mode === "signIn"}
                 onClick={() => switchMode("signIn")}
-                className={`min-h-10 rounded-md text-sm font-medium transition-colors ${
+                className={`min-h-10 rounded-md text-[14px] font-medium transition-colors ${
                   mode === "signIn"
-                    ? "bg-card text-ink shadow-sm"
+                    ? "bg-card text-ink shadow-xs font-semibold"
                     : "text-muted hover:text-ink"
                 }`}
               >
@@ -100,9 +103,9 @@ export default function SignIn() {
                 role="tab"
                 aria-selected={mode === "signUp"}
                 onClick={() => switchMode("signUp")}
-                className={`min-h-10 rounded-md text-sm font-medium transition-colors ${
+                className={`min-h-10 rounded-md text-[14px] font-medium transition-colors ${
                   mode === "signUp"
-                    ? "bg-card text-ink shadow-sm"
+                    ? "bg-card text-ink shadow-xs font-semibold"
                     : "text-muted hover:text-ink"
                 }`}
               >
@@ -110,11 +113,11 @@ export default function SignIn() {
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4" noValidate>
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div className="space-y-1.5">
                 <label
                   htmlFor={emailId}
-                  className="block text-xs font-medium text-muted"
+                  className="block text-[13px] font-medium text-muted"
                 >
                   Email
                 </label>
@@ -127,7 +130,7 @@ export default function SignIn() {
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                   disabled={busy}
-                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none"
+                  className="h-11 w-full rounded-md border border-line bg-card px-3 text-[15px] text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
                   placeholder="you@example.com"
                 />
               </div>
@@ -135,7 +138,7 @@ export default function SignIn() {
               <div className="space-y-1.5">
                 <label
                   htmlFor={passwordId}
-                  className="block text-xs font-medium text-muted"
+                  className="block text-[13px] font-medium text-muted"
                 >
                   Password
                 </label>
@@ -149,7 +152,7 @@ export default function SignIn() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   disabled={busy}
-                  className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-muted/70 focus:border-accent focus:outline-none"
+                  className="h-11 w-full rounded-md border border-line bg-card px-3 text-[15px] text-ink placeholder:text-muted/60 focus:border-accent focus:outline-none"
                   placeholder="At least 6 characters"
                   aria-describedby={error ? errorId : undefined}
                 />
@@ -159,7 +162,7 @@ export default function SignIn() {
                 <p
                   id={errorId}
                   role="alert"
-                  className="flex items-start gap-2 rounded-lg bg-accent-soft px-3 py-2.5 text-xs leading-5 text-accent dark:bg-accent/10"
+                  className="flex items-start gap-2 rounded-md bg-accent-soft px-3 py-2.5 text-[13px] leading-5 text-accent"
                 >
                   <AlertCircle
                     size={15}
@@ -173,7 +176,7 @@ export default function SignIn() {
               <button
                 type="submit"
                 disabled={busy}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-md bg-accent px-4 text-[15px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy && (
                   <LoaderCircle
@@ -187,7 +190,7 @@ export default function SignIn() {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-xs leading-5 text-muted">
+          <p className="mt-6 text-center text-[13px] text-muted">
             Any email can sign up. Your data is private to your account.
           </p>
         </div>

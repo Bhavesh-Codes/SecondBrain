@@ -23,6 +23,7 @@ import {
 import { browserTimeZone, isValidTimeZone, todayInTimeZone } from "../lib/dates";
 import { applyTheme } from "../lib/theme";
 import { clearCache } from "../lib/cache";
+import { HoldToConfirmButton } from "../components/HoldToConfirmButton";
 
 const THEME_LABELS: Record<Theme, string> = {
   light: "Light",
@@ -217,10 +218,12 @@ export default function Settings() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="mt-0.5 text-sm text-muted">
+    <div className="mx-auto w-full max-w-3xl space-y-6">
+      <header className="border-b border-line pb-5">
+        <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-4xl">
+          Settings
+        </h1>
+        <p className="mt-1 text-[15px] text-muted">
           Timezone, theme, pillar targets, starter template and data backup.
         </p>
       </header>
@@ -228,9 +231,11 @@ export default function Settings() {
       {/* Preferences */}
       <form
         onSubmit={handleSavePrefs}
-        className="space-y-4 rounded-xl border border-line bg-card p-5"
+        className="space-y-5 rounded-xl border border-line bg-card p-6"
       >
-        <h2 className="text-sm font-semibold">Preferences</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-ink">
+          Preferences
+        </h2>
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -342,6 +347,7 @@ export default function Settings() {
                   <span className="text-xs text-muted">Daily pts</span>
                   <input
                     type="number"
+                    inputMode="numeric"
                     min={0}
                     max={20}
                     disabled={readOnly}
@@ -387,9 +393,9 @@ export default function Settings() {
       </form>
 
       {/* Starter template */}
-      <section className="rounded-xl border border-line bg-card p-5">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles size={16} className="text-accent" aria-hidden="true" />
+      <section className="rounded-xl border border-line bg-card p-6">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+          <Sparkles size={17} className="text-accent" aria-hidden="true" />
           Starter template
         </h2>
         <p className="mt-0.5 text-xs text-muted">
@@ -439,8 +445,10 @@ export default function Settings() {
       </section>
 
       {/* Export / Import */}
-      <section className="rounded-xl border border-line bg-card p-5">
-        <h2 className="text-sm font-semibold">Backup &amp; restore</h2>
+      <section className="rounded-xl border border-line bg-card p-6">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">
+          Backup &amp; restore
+        </h2>
         <p className="mt-0.5 text-xs text-muted">
           Export everything as JSON, or restore from a backup file (replaces current data).
         </p>
@@ -513,8 +521,10 @@ export default function Settings() {
       </section>
 
       {/* Danger zone & Sign out */}
-      <section className="rounded-xl border border-accent/30 bg-card p-5">
-        <h2 className="text-sm font-semibold text-accent">Danger zone</h2>
+      <section className="rounded-xl border border-accent/25 bg-pastel-coral p-6">
+        <h2 className="text-lg font-semibold tracking-tight text-accent">
+          Danger zone
+        </h2>
         <p className="mt-0.5 text-xs text-muted">
           Type <code className="rounded bg-sidebar px-1 font-mono">DELETE</code> to permanently erase all your tasks, goals, logs and cases.
         </p>
@@ -528,15 +538,16 @@ export default function Settings() {
             aria-label="Type DELETE to confirm"
             className="h-10 w-40 rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none"
           />
-          <button
-            type="button"
+          <HoldToConfirmButton
             disabled={readOnly || deleteBusy || deleteText.trim() !== "DELETE"}
-            onClick={() => void handleDeleteAll()}
+            onConfirm={() => void handleDeleteAll()}
+            overlayClassName="bg-black/25"
+            title="Hold to permanently delete all your data"
             className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:opacity-40"
           >
             <Trash2 size={15} aria-hidden="true" />
-            Delete all my data
-          </button>
+            Hold to delete all data
+          </HoldToConfirmButton>
         </div>
 
         <div className="mt-5 border-t border-line pt-4">

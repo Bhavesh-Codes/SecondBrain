@@ -133,131 +133,140 @@ export default function Weekly() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Weekly</h1>
-        <p className="mt-0.5 text-sm text-muted">
-          The six-day grid, scoreboard and Sunday review.
-        </p>
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-4xl">
+            Weekly
+          </h1>
+          <p className="mt-1 text-[15px] text-muted">
+            The six-day grid, scoreboard and Sunday review.
+          </p>
+        </div>
+        <WeekNavigator
+          weekStartDate={viewedWeek}
+          label={label}
+          onPrevious={() => openWeek(addDays(viewedWeek, -7))}
+          onCurrent={() => openWeek(currentWeek)}
+          onNext={() => openWeek(addDays(viewedWeek, 7))}
+        />
       </header>
-
-      <WeekNavigator
-        weekStartDate={viewedWeek}
-        label={label}
-        onPrevious={() => openWeek(addDays(viewedWeek, -7))}
-        onCurrent={() => openWeek(currentWeek)}
-        onNext={() => openWeek(addDays(viewedWeek, 7))}
-      />
 
       {bundle === undefined ? (
         <WeeklySkeleton />
       ) : (
-        <>
-          <WeekDayTabs
-            days={bundle.days}
-            tasks={bundle.tasks}
-            activeDate={activeDate}
-            onSelect={setActiveDate}
-          />
-
-          {activeDate === addDays(viewedWeek, 6) ? (
-            <SundayFlow
-              weekStartDate={viewedWeek}
-              points={weekPoints}
-              percentage={weekPercentage(weekPoints)}
-              win={isWin(weekPoints)}
-              review={bundle.review}
-              nextWeekPriorities={bundle.nextWeekPriorities}
-              hasTasks={bundle.tasks.length > 0}
-              readOnly={readOnly}
-              onSaveReview={({ shortcoming, rootReason }) =>
-                saveReviewMutation({
-                  weekStartDate: viewedWeek,
-                  shortcoming,
-                  rootReason,
-                })
-              }
-              onDeleteReview={() =>
-                deleteReviewMutation({ weekStartDate: viewedWeek })
-              }
-              onCloneNextWeek={() => {
-                const target = nextWeekStart(viewedWeek);
-                return cloneMutation({ weekStartDate: target }).then(
-                  (count) => count ?? 0,
-                );
-              }}
-              onAddPriority={(text) =>
-                addPriority({ weekStart: nextWeekStart(viewedWeek), text })
-              }
-              onTogglePriority={(id) => togglePriority({ id })}
-              onRemovePriority={(id) => removePriority({ id })}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+          <div className="min-w-0 space-y-6">
+            <WeekDayTabs
+              days={bundle.days}
+              tasks={bundle.tasks}
+              activeDate={activeDate}
+              onSelect={setActiveDate}
             />
-          ) : (
-            <TaskSection
-              tasks={bundle.tasks.filter((task) => task.date === activeDate)}
+
+            {activeDate === addDays(viewedWeek, 6) ? (
+              <SundayFlow
+                weekStartDate={viewedWeek}
+                points={weekPoints}
+                percentage={weekPercentage(weekPoints)}
+                win={isWin(weekPoints)}
+                review={bundle.review}
+                nextWeekPriorities={bundle.nextWeekPriorities}
+                hasTasks={bundle.tasks.length > 0}
+                readOnly={readOnly}
+                onSaveReview={({ shortcoming, rootReason }) =>
+                  saveReviewMutation({
+                    weekStartDate: viewedWeek,
+                    shortcoming,
+                    rootReason,
+                  })
+                }
+                onDeleteReview={() =>
+                  deleteReviewMutation({ weekStartDate: viewedWeek })
+                }
+                onCloneNextWeek={() => {
+                  const target = nextWeekStart(viewedWeek);
+                  return cloneMutation({ weekStartDate: target }).then(
+                    (count) => count ?? 0,
+                  );
+                }}
+                onAddPriority={(text) =>
+                  addPriority({ weekStart: nextWeekStart(viewedWeek), text })
+                }
+                onTogglePriority={(id) => togglePriority({ id })}
+                onRemovePriority={(id) => removePriority({ id })}
+              />
+            ) : (
+              <TaskSection
+                tasks={bundle.tasks.filter((task) => task.date === activeDate)}
+                pillars={bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS}
+                readOnly={readOnly}
+                actions={actions}
+                title={`${formatDateShort(activeDate)} tasks`}
+                description="Start and end times are optional here. Tasks without them show a needs-time hint."
+                emptyText="Nothing planned for this day."
+                requireTimes={false}
+              />
+            )}
+
+            {bundle.tasks.length === 0 && (
+              <section className="rounded-xl border border-dashed border-line bg-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[15px] font-semibold text-ink">
+                      This week is empty
+                    </p>
+                    <p className="mt-0.5 text-[13px] text-muted">
+                      Copy last week’s plan, then adjust it. Times and weights stay.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void cloneIntoViewedWeek()}
+                    disabled={readOnly || cloneBusy}
+                    className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {cloneBusy ? (
+                      <LoaderCircle
+                        size={15}
+                        className="animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Copy size={15} aria-hidden="true" />
+                    )}
+                    Clone last week
+                  </button>
+                </div>
+                {cloneError !== null && (
+                  <p role="alert" className="mt-2 text-[13px] text-accent">
+                    {cloneError}
+                  </p>
+                )}
+              </section>
+            )}
+          </div>
+
+          <aside className="min-w-0 space-y-5">
+            <WeekScoreboard
+              days={bundle.days}
+              tasks={bundle.tasks}
               pillars={bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS}
               readOnly={readOnly}
-              actions={actions}
-              title={`${formatDateShort(activeDate)} tasks`}
-              description="Start and end times are optional here. Tasks without them show a needs-time hint."
-              emptyText="Nothing planned for this day."
-              requireTimes={false}
+              onSaveTarget={saveTarget}
             />
-          )}
 
-          {bundle.tasks.length === 0 && (
-            <section className="rounded-xl border border-dashed border-line bg-card px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">This week is empty</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Copy last week’s plan, then adjust it. Times and weights stay.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void cloneIntoViewedWeek()}
-                  disabled={readOnly || cloneBusy}
-                  className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {cloneBusy ? (
-                    <LoaderCircle
-                      size={15}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Copy size={15} aria-hidden="true" />
-                  )}
-                  Clone last week
-                </button>
-              </div>
-              {cloneError !== null && (
-                <p role="alert" className="mt-2 text-xs text-accent">
-                  {cloneError}
-                </p>
-              )}
-            </section>
-          )}
-
-          <WeekScoreboard
-            days={bundle.days}
-            tasks={bundle.tasks}
-            pillars={bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS}
-            readOnly={readOnly}
-            onSaveTarget={saveTarget}
-          />
-
-          <ReviewLog
-            entries={log ?? []}
-            readOnly={readOnly}
-            onOpenWeek={(week) => openWeek(week)}
-            onOpenReview={(week) => openReview(week)}
-            onDeleteReview={(week) =>
-              deleteReviewMutation({ weekStartDate: week })
-            }
-          />
-        </>
+            <ReviewLog
+              entries={log ?? []}
+              readOnly={readOnly}
+              onOpenWeek={(week) => openWeek(week)}
+              onOpenReview={(week) => openReview(week)}
+              onDeleteReview={(week) =>
+                deleteReviewMutation({ weekStartDate: week })
+              }
+            />
+          </aside>
+        </div>
       )}
     </div>
   );
@@ -278,7 +287,7 @@ function WeekDayTabs({
     <div
       role="tablist"
       aria-label="Days of the week"
-      className="grid grid-cols-7 gap-1.5"
+      className="grid grid-cols-7 gap-1 rounded-xl border border-line bg-card p-1.5"
     >
       {days.map((date, index) => {
         const sunday = index === 6;
@@ -293,21 +302,25 @@ function WeekDayTabs({
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(date)}
-            className={`rounded-lg border px-1 py-2 text-center transition-colors ${
+            className={`rounded-lg px-1 py-2 text-center transition-colors ${
               active
-                ? "border-accent bg-accent-soft text-accent dark:bg-accent/15"
-                : "border-line bg-card text-ink hover:bg-hover"
+                ? "bg-pastel-coral text-accent"
+                : "text-muted hover:bg-hover/60 hover:text-ink"
             }`}
           >
-            <span className="block text-[11px] font-semibold">
+            <span className="block text-[12px] font-medium">
               {WEEKDAY_LABELS[index]}
             </span>
-            <span className="mt-0.5 block text-sm font-semibold tabular-nums">
+            <span
+              className={`mt-0.5 block text-[15px] font-semibold tabular-nums ${
+                active ? "text-accent" : "text-ink"
+              }`}
+            >
               {date.slice(8, 10)}
             </span>
             <span
-              className={`mt-0.5 block text-[10px] tabular-nums ${
-                active ? "text-accent" : "text-muted"
+              className={`mt-0.5 block text-[12px] tabular-nums ${
+                active ? "font-semibold text-accent" : "text-muted"
               }`}
             >
               {sunday ? "Review" : `${score} pts`}
@@ -530,6 +543,34 @@ function useWeekTaskActions(
     );
   });
 
+  const setSubtaskStatusMutation = useMutation(
+    api.tasks.setSubtaskStatus,
+  ).withOptimisticUpdate((store, args) => {
+    const current = store.getQuery(api.weekly.weekBundle, { weekStartDate });
+    if (current === undefined) {
+      return;
+    }
+    store.setQuery(
+      api.weekly.weekBundle,
+      { weekStartDate },
+      {
+        ...current,
+        tasks: current.tasks.map((task) =>
+          task._id === args.id
+            ? {
+                ...task,
+                subtasks: (task.subtasks ?? []).map((item) =>
+                  item.id === args.subtaskId
+                    ? { ...item, status: args.status, done: args.status === "done" }
+                    : item,
+                ),
+              }
+            : task,
+        ),
+      },
+    );
+  });
+
   const removeSubtaskMutation = useMutation(
     api.tasks.removeSubtask,
   ).withOptimisticUpdate((store, args) => {
@@ -576,6 +617,8 @@ function useWeekTaskActions(
       }),
     toggleSubtask: (id, subtaskId) =>
       toggleSubtaskMutation({ id, date, subtaskId }),
+    setSubtaskStatus: (id, subtaskId, status: TaskStatus) =>
+      setSubtaskStatusMutation({ id, date, subtaskId, status }),
     removeSubtask: (id, subtaskId) =>
       removeSubtaskMutation({ id, date, subtaskId }),
   };

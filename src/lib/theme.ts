@@ -2,6 +2,8 @@ export type { Theme } from "./config";
 import type { Theme } from "./config";
 
 const THEME_KEY = "brain-theme";
+const LIGHT_BAR_COLOR = "#f8f9fb";
+const DARK_BAR_COLOR = "#0f1115";
 
 export function getSavedTheme(): Theme {
   try {
@@ -17,6 +19,12 @@ export function applyTheme(theme: Theme): void {
   const dark = theme === "dark" || (theme === "system" && prefersDark);
   document.documentElement.classList.toggle("dark", dark);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
+
+  const barColor = dark ? DARK_BAR_COLOR : LIGHT_BAR_COLOR;
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    meta.setAttribute("content", barColor);
+  }
+
   try {
     localStorage.setItem(THEME_KEY, theme);
   } catch {

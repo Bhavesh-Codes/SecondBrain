@@ -8,6 +8,7 @@ import {
   levelValidator,
   milestoneValidator,
   pillarValidator,
+  taskStatusValidator,
 } from "./validators";
 import type { Id } from "./_generated/dataModel";
 
@@ -100,6 +101,7 @@ export const addDeadline = mutation({
       id: cleanText(m.id, "Milestone ID", 100),
       text: cleanText(m.text, "Milestone", MAX_TITLE),
       done: m.done,
+      ...(m.status === undefined ? {} : { status: m.status }),
     }));
     return await ctx.db.insert("deadlines", {
       userId,
@@ -144,8 +146,42 @@ export const toggleMilestone = mutation({
     const row = await ownDeadline(ctx, userId, args.id);
     const existing = row.milestones ?? [];
     await ctx.db.patch(row._id, {
+      milestones: existing.map((m) => {
+        if (m.id !== args.milestoneId) {
+          return m;
+        }
+        const done = !m.done;
+        return {
+          ...m,
+          done,
+          ...(m.status !== undefined
+            ? { status: done ? ("done" as const) : ("not_started" as const) }
+            : {}),
+        };
+      }),
+    });
+  },
+});
+
+export const setMilestoneStatus = mutation({
+  args: {
+    id: v.id("deadlines"),
+    milestoneId: v.string(),
+    status: taskStatusValidator,
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const row = await ownDeadline(ctx, userId, args.id);
+    const existing = row.milestones ?? [];
+    await ctx.db.patch(row._id, {
       milestones: existing.map((m) =>
-        m.id === args.milestoneId ? { ...m, done: !m.done } : m,
+        m.id === args.milestoneId
+          ? {
+              ...m,
+              status: args.status,
+              done: args.status === "done",
+            }
+          : m,
       ),
     });
   },

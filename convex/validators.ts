@@ -29,6 +29,7 @@ export const subtaskValidator = v.object({
   id: v.string(),
   text: v.string(),
   done: v.boolean(),
+  status: v.optional(taskStatusValidator),
   points: v.optional(v.number()),
 });
 
@@ -36,6 +37,7 @@ export const milestoneValidator = v.object({
   id: v.string(),
   text: v.string(),
   done: v.boolean(),
+  status: v.optional(taskStatusValidator),
 });
 
 export const levelValidator = v.union(
@@ -51,6 +53,7 @@ export const experimentKindValidator = v.union(
 
 export const manualSectionValidator = v.union(
   v.literal("rules"),
+  v.literal("affirmations"),
   v.literal("inDoubt"),
   v.literal("preventive"),
   v.literal("purpose"),

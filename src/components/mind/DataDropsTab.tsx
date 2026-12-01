@@ -49,10 +49,12 @@ export function DataDropsTab({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <section className="rounded-xl border border-line bg-card p-5">
-        <h2 className="text-sm font-semibold">Log behavior data drop</h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">
+          Log behavior data drop
+        </h2>
+        <p className="mt-0.5 text-[13px] text-muted">
           Record what actually happened without judgment. Investigate patterns in Sherlock.
         </p>
 

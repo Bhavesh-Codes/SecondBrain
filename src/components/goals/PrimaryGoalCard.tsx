@@ -149,43 +149,48 @@ export function PrimaryGoalCard({
   const hasDetails = Boolean(trimmed.objective || trimmed.mustDo);
 
   return (
-    <section className="rounded-2xl border border-line border-l-4 border-l-accent bg-card p-5">
+    <section className="rounded-xl border border-line bg-card p-6">
       {/* Header: Hero goal title + compact Edit/Done button */}
-      <div className="flex items-start justify-between gap-2.5">
+      <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-1 items-start gap-3">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent dark:bg-accent/10">
-            <Target size={18} aria-hidden="true" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-pastel-coral text-accent">
+            <Target size={20} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
-                Primary goal
-              </span>
-              {isDateString(trimmed.deadline) && (
-                <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${urgency.badgeClass}`}
-                >
-                  {!countdown.passed && countdown.days <= 3 && (
-                    <Flame size={10} aria-hidden="true" />
-                  )}
-                  {urgency.badge}
-                </span>
-              )}
-              <SaveIndicator state={state} readOnly={readOnly} />
-            </div>
-
             {!editing && (
               <>
-                <h2 className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                <h2 className="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
                   {trimmed.title || "Set your primary goal"}
                 </h2>
-                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
-                  <CalendarClock size={13} aria-hidden="true" />
-                  {isDateString(trimmed.deadline)
-                    ? `Deadline · ${formatDateMedium(trimmed.deadline)}`
-                    : "No deadline set"}
-                </p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarClock size={14} aria-hidden="true" />
+                    {isDateString(trimmed.deadline)
+                      ? `Deadline · ${formatDateMedium(trimmed.deadline)}`
+                      : "No deadline set"}
+                  </span>
+                  {isDateString(trimmed.deadline) && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                        {!countdown.passed && countdown.days <= 3 && (
+                          <Flame size={12} className="text-accent" aria-hidden="true" />
+                        )}
+                        {urgency.badge}
+                      </span>
+                    </>
+                  )}
+                  <SaveIndicator state={state} readOnly={readOnly} />
+                </div>
               </>
+            )}
+            {editing && (
+              <div className="flex items-center gap-3">
+                <h2 className="text-lg font-semibold tracking-tight text-ink">
+                  Edit primary goal
+                </h2>
+                <SaveIndicator state={state} readOnly={readOnly} />
+              </div>
             )}
           </div>
         </div>

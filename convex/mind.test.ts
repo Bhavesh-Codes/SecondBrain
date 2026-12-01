@@ -26,6 +26,10 @@ describe("mind", () => {
       section: "rules",
       text: "Protect the first 2 hours.",
     });
+    const affirmationId = await asUser.mutation(api.mind.addManualItem, {
+      section: "affirmations",
+      text: "I execute calmly regardless of mood.",
+    });
     const purposeId = await asUser.mutation(api.mind.addManualItem, {
       section: "purpose",
       text: "Build something lasting.",
@@ -51,7 +55,10 @@ describe("mind", () => {
     });
 
     const bundle = await asUser.query(api.mind.mindBundle, {});
-    expect(bundle.manualItems).toHaveLength(3);
+    expect(bundle.manualItems).toHaveLength(4);
+    expect(bundle.manualItems.find((i) => i._id === affirmationId)?.section).toBe(
+      "affirmations",
+    );
     expect(bundle.manualItems.find((i) => i._id === ruleId)?.text).toBe(
       "Protect the first 3 hours.",
     );

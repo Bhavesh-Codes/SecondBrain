@@ -13,10 +13,10 @@ import { SherlockTab } from "../components/mind/SherlockTab";
 type MindTab = "manual" | "drops" | "sherlock";
 const TAB_STORAGE_KEY = "brain-mind-tab";
 
-const TABS: readonly { key: MindTab; label: string }[] = [
-  { key: "manual", label: "Operating Manual" },
-  { key: "drops", label: "Behavior Data Drops" },
-  { key: "sherlock", label: "Sherlock" },
+const TABS: readonly { key: MindTab; label: string; shortLabel: string }[] = [
+  { key: "manual", label: "Operating Manual", shortLabel: "Manual" },
+  { key: "drops", label: "Behavior Data Drops", shortLabel: "Data Drops" },
+  { key: "sherlock", label: "Sherlock", shortLabel: "Sherlock" },
 ];
 
 function readSavedTab(): MindTab {
@@ -84,10 +84,12 @@ export default function Mind() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Mind & Debug</h1>
-        <p className="mt-0.5 text-sm text-muted">
+    <div className="mx-auto w-full max-w-5xl space-y-3.5 sm:space-y-6">
+      <header className="hidden border-b border-line pb-5 sm:block">
+        <h1 className="text-3xl font-bold tracking-[-0.035em] text-ink sm:text-4xl">
+          Mind &amp; Debug
+        </h1>
+        <p className="mt-1 text-[14px] text-muted">
           Your operating manual, objective data drops and Sherlock problem solving.
         </p>
       </header>
@@ -95,7 +97,7 @@ export default function Mind() {
       <div
         role="tablist"
         aria-label="Mind & Debug sections"
-        className="flex flex-wrap gap-1.5 rounded-xl border border-line bg-card p-1.5"
+        className="touch-pan-y grid w-full grid-cols-3 gap-1 overflow-x-auto rounded-xl border border-line bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inline-flex sm:w-auto sm:p-1.5"
       >
         {TABS.map((entry) => {
           const active = tab === entry.key;
@@ -106,13 +108,14 @@ export default function Mind() {
               role="tab"
               aria-selected={active}
               onClick={() => setTab(entry.key)}
-              className={`min-h-10 flex-1 whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm ${
+              className={`min-h-9 shrink-0 whitespace-nowrap rounded-lg px-2.5 text-[13px] font-medium transition-colors sm:min-h-10 sm:px-4 sm:text-[14px] ${
                 active
-                  ? "bg-accent-soft text-accent dark:bg-accent/15"
-                  : "text-muted hover:bg-hover hover:text-ink"
+                  ? "bg-pastel-coral font-semibold text-accent"
+                  : "text-muted hover:bg-hover/60 hover:text-ink"
               }`}
             >
-              {entry.label}
+              <span className="sm:hidden">{entry.shortLabel}</span>
+              <span className="hidden sm:inline">{entry.label}</span>
             </button>
           );
         })}

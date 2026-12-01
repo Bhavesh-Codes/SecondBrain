@@ -1,6 +1,7 @@
 import { ArrowUpRight, BookOpenCheck, Pencil, Trash2 } from "lucide-react";
 import { formatWeekRange } from "../../lib/dates";
 import type { ReviewLogEntry } from "../../lib/viewTypes";
+import { HoldToConfirmButton } from "../HoldToConfirmButton";
 
 export function ReviewLog({
   entries,
@@ -18,17 +19,19 @@ export function ReviewLog({
   return (
     <section className="rounded-xl border border-line bg-card">
       <div className="flex items-center gap-2 border-b border-line px-5 py-4">
-        <BookOpenCheck size={16} aria-hidden="true" />
+        <BookOpenCheck size={17} aria-hidden="true" />
         <div>
-          <h2 className="text-sm font-semibold">Performance review log</h2>
-          <p className="mt-0.5 text-xs text-muted">
-            One row per week with tasks or a written review. Newest first.
+          <h2 className="text-lg font-semibold tracking-tight text-ink">
+            Review log
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted">
+            Past weeks. Click any week to open it.
           </p>
         </div>
       </div>
 
       {entries.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-muted">
+        <p className="px-5 py-8 text-center text-[14px] text-muted">
           No weeks recorded yet. Finish a week or write a review on Sunday.
         </p>
       ) : (
@@ -38,14 +41,14 @@ export function ReviewLog({
               entry.shortcoming.trim() !== "" || entry.rootReason.trim() !== "";
             return (
               <li key={entry.weekStart} className="px-5 py-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onOpenWeek(entry.weekStart)}
-                    className="group flex min-w-0 flex-1 items-start gap-3 text-left"
+                    className="group min-w-0 flex-1 text-left"
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="flex items-center gap-1.5 text-sm font-semibold group-hover:text-accent">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="flex items-center gap-1 text-[14px] font-semibold text-ink group-hover:text-accent">
                         {formatWeekRange(entry.weekStart)}
                         <ArrowUpRight
                           size={13}
@@ -53,41 +56,28 @@ export function ReviewLog({
                           aria-hidden="true"
                         />
                       </p>
-                      <p className="mt-0.5 text-xs text-muted">
-                        {entry.shortcoming.trim() === ""
-                          ? hasReview
-                            ? entry.rootReason
-                            : "No review written."
-                          : entry.shortcoming}
-                      </p>
-                      {entry.rootReason.trim() !== "" &&
-                        entry.shortcoming.trim() !== "" && (
-                          <p className="mt-0.5 text-[11px] text-muted">
-                            Root reason: {entry.rootReason}
-                          </p>
-                        )}
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      <span className="text-sm font-semibold tabular-nums">
-                        {entry.points}
-                        <span className="text-xs font-medium text-muted">
-                          {" "}
-                          / 120
+                      <div className="flex items-baseline gap-1.5 text-[13px] tabular-nums">
+                        <span className="font-semibold text-ink">
+                          {entry.points}/120
                         </span>
-                      </span>
-                      <span className="rounded-full bg-sidebar px-2 py-0.5 text-[11px] font-medium tabular-nums">
-                        {entry.percentage}%
-                      </span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          entry.win
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-sidebar text-muted"
-                        }`}
-                      >
-                        {entry.win ? "Win" : "Loss"}
-                      </span>
+                        <span
+                          className={`font-semibold ${
+                            entry.win
+                              ? "text-emerald-700 dark:text-emerald-400"
+                              : "text-muted"
+                          }`}
+                        >
+                          {entry.win ? "Win" : "Loss"}
+                        </span>
+                      </div>
                     </div>
+                    <p className="mt-1 line-clamp-2 text-[13px] text-muted">
+                      {entry.shortcoming.trim() === ""
+                        ? hasReview
+                          ? entry.rootReason
+                          : "No review written."
+                        : entry.shortcoming}
+                    </p>
                   </button>
 
                   <div className="flex shrink-0 items-center gap-1">
@@ -100,25 +90,19 @@ export function ReviewLog({
                       <Pencil size={14} aria-hidden="true" />
                     </button>
                     {hasReview && (
-                      <button
-                        type="button"
+                      <HoldToConfirmButton
                         disabled={readOnly}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              `Delete the review for ${formatWeekRange(entry.weekStart)}? Tasks are kept.`,
-                            )
-                          ) {
-                            void onDeleteReview(entry.weekStart).catch(
-                              () => undefined,
-                            );
-                          }
-                        }}
-                        aria-label={`Delete review for ${formatWeekRange(entry.weekStart)}`}
+                        onConfirm={() =>
+                          void onDeleteReview(entry.weekStart).catch(
+                            () => undefined,
+                          )
+                        }
+                        ariaLabel={`Hold to delete review for ${formatWeekRange(entry.weekStart)}`}
+                        title="Hold to delete review"
                         className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-40"
                       >
                         <Trash2 size={14} aria-hidden="true" />
-                      </button>
+                      </HoldToConfirmButton>
                     )}
                   </div>
                 </div>

@@ -94,7 +94,13 @@ async function ownProblem(
 async function nextManualOrder(
   ctx: MutationCtx,
   userId: Id<"users">,
-  section: "rules" | "inDoubt" | "preventive" | "purpose" | "visualization",
+  section:
+    | "rules"
+    | "affirmations"
+    | "inDoubt"
+    | "preventive"
+    | "purpose"
+    | "visualization",
 ): Promise<number> {
   const items = await ctx.db
     .query("manualItems")

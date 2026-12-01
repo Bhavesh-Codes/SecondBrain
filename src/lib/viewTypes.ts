@@ -62,5 +62,10 @@ export interface TaskActions {
     points?: number,
   ) => Promise<unknown>;
   toggleSubtask: (id: Id<"tasks">, subtaskId: string) => Promise<unknown>;
+  setSubtaskStatus: (
+    id: Id<"tasks">,
+    subtaskId: string,
+    status: TaskStatus,
+  ) => Promise<unknown>;
   removeSubtask: (id: Id<"tasks">, subtaskId: string) => Promise<unknown>;
 }

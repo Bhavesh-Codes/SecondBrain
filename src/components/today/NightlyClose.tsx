@@ -88,44 +88,44 @@ export function NightlyClose({
 
   return (
     <section
-      className={`rounded-xl border bg-card p-5 ${
+      className={`rounded-xl border p-5 ${
         late && !complete
-          ? "border-amber-500/60 ring-2 ring-amber-400/30"
-          : "border-line"
+          ? "border-amber-500/50 bg-pastel-amber"
+          : "border-line bg-card"
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <AlarmClock size={16} aria-hidden="true" />
+          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+            <AlarmClock size={17} aria-hidden="true" />
             Nightly close
           </h2>
-          <p className="mt-0.5 text-xs text-muted">
+          <p className="mt-0.5 text-[13px] text-muted">
             Tomorrow’s number one · {formatDateShort(targetDate)}
           </p>
         </div>
         {complete ? (
           saved ? (
-            <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-              <Check size={12} aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-[13px] font-medium text-emerald-700 dark:text-emerald-400">
+              <Check size={13} aria-hidden="true" />
               Saved
             </span>
           ) : (
-            <span className="flex items-center gap-1 rounded-full bg-sidebar px-2.5 py-1 text-[11px] text-muted">
-              <LoaderCircle size={12} className="animate-spin" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 text-[13px] text-muted">
+              <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
               Saving
             </span>
           )
         ) : (
-          <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+          <span className="text-[13px] font-semibold text-amber-700 dark:text-amber-400">
             Incomplete
           </span>
         )}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_9.5rem]">
+      <div className="mt-4 space-y-3">
         <div className="space-y-1.5">
-          <label htmlFor={titleId} className="block text-xs font-medium text-muted">
+          <label htmlFor={titleId} className="block text-[13px] font-medium text-muted">
             One task that matters
           </label>
           <input
@@ -135,11 +135,11 @@ export function NightlyClose({
             disabled={readOnly}
             maxLength={200}
             placeholder="What must get done first?"
-            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+            className="h-10 w-full rounded-md border border-line bg-card px-3 text-[15px] focus:border-accent focus:outline-none disabled:opacity-60"
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={timeId} className="block text-xs font-medium text-muted">
+          <label htmlFor={timeId} className="block text-[13px] font-medium text-muted">
             Exact start
           </label>
           <input
@@ -148,12 +148,12 @@ export function NightlyClose({
             value={startTime}
             onChange={(event) => setStartTime(event.target.value)}
             disabled={readOnly}
-            className="h-11 w-full rounded-lg border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+            className="h-10 w-full rounded-md border border-line bg-card px-3 text-[15px] tabular-nums focus:border-accent focus:outline-none disabled:opacity-60"
           />
         </div>
       </div>
 
-      <label className="mt-3 flex min-h-10 cursor-pointer items-center gap-2 text-xs font-medium">
+      <label className="mt-3 flex min-h-9 cursor-pointer items-center gap-2 text-[13px] font-medium text-ink">
         <input
           type="checkbox"
           checked={alarmSet}
@@ -165,9 +165,8 @@ export function NightlyClose({
       </label>
 
       {!complete && (
-        <p className="mt-1 text-xs text-muted">
-          Required: a task and an exact start time. It is pinned on Today when
-          the day arrives.
+        <p className="mt-1.5 text-[13px] text-muted">
+          Required: a task and an exact start time. Pinned on Today when the day arrives.
         </p>
       )}
     </section>

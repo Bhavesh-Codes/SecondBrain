@@ -195,6 +195,9 @@ export const cloneLastWeek = mutation({
               subtasks: task.subtasks.map((item) => ({
                 ...item,
                 done: false,
+                ...(item.status !== undefined
+                  ? { status: "not_started" as const }
+                  : {}),
               })),
             }),
       });

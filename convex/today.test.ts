@@ -275,8 +275,30 @@ describe("today", () => {
     bundle = await asUser.query(api.today.todayBundle, {
       date: "2026-12-04",
     });
+    await asUser.mutation(api.tasks.setSubtaskStatus, {
+      id: taskId,
+      date: "2026-12-04",
+      subtaskId: "s2",
+      status: "in_progress",
+    });
+    bundle = await asUser.query(api.today.todayBundle, {
+      date: "2026-12-04",
+    });
     expect(bundle.tasks[0]?.subtasks).toEqual([
-      { id: "s2", text: "Write tests", done: false, points: 3 },
+      { id: "s2", text: "Write tests", done: false, status: "in_progress", points: 3 },
+    ]);
+
+    await asUser.mutation(api.tasks.setSubtaskStatus, {
+      id: taskId,
+      date: "2026-12-04",
+      subtaskId: "s2",
+      status: "done",
+    });
+    bundle = await asUser.query(api.today.todayBundle, {
+      date: "2026-12-04",
+    });
+    expect(bundle.tasks[0]?.subtasks).toEqual([
+      { id: "s2", text: "Write tests", done: true, status: "done", points: 3 },
     ]);
   });
 });

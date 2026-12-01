@@ -11,6 +11,7 @@ const COLUMNS: readonly {
   placeholder: string;
   emptyText: string;
   accentClass: string;
+  surfaceClass: string;
 }[] = [
   {
     kind: "works",
@@ -18,7 +19,8 @@ const COLUMNS: readonly {
     subtitle: "Habits, routines, and setups that reliably produce output.",
     placeholder: "Add something that works...",
     emptyText: "Nothing recorded yet. Note what consistently helps.",
-    accentClass: "text-emerald-600 dark:text-emerald-400",
+    accentClass: "text-emerald-700 dark:text-emerald-400",
+    surfaceClass: "bg-pastel-sage border-emerald-500/20",
   },
   {
     kind: "doesnt",
@@ -27,6 +29,7 @@ const COLUMNS: readonly {
     placeholder: "Add something to drop or change...",
     emptyText: "Nothing recorded yet. Note what keeps getting in the way.",
     accentClass: "text-accent",
+    surfaceClass: "bg-pastel-coral border-accent/20",
   },
 ];
 
@@ -42,24 +45,30 @@ export function ExperimentsBoard({
   onRemove: (id: Id<"experiments">) => Promise<unknown>;
 }) {
   return (
-    <section className="rounded-xl border border-line bg-card p-5">
+    <section className="space-y-4">
       <div>
-        <h2 className="text-sm font-semibold">Experiment board</h2>
-        <p className="mt-0.5 text-xs text-muted">
+        <h2 className="text-lg font-semibold tracking-tight text-ink">
+          Experiment board
+        </h2>
+        <p className="mt-0.5 text-[13px] text-muted">
           Keep what compounds, cut what doesn’t.
         </p>
       </div>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
+      <div className="grid gap-5 md:grid-cols-2">
         {COLUMNS.map((column) => (
-          <ExperimentColumn
+          <div
             key={column.kind}
-            column={column}
-            items={experiments.filter((item) => item.kind === column.kind)}
-            readOnly={readOnly}
-            onAdd={(text) => onAdd(column.kind, text)}
-            onRemove={onRemove}
-          />
+            className={`rounded-xl border p-5 ${column.surfaceClass}`}
+          >
+            <ExperimentColumn
+              column={column}
+              items={experiments.filter((item) => item.kind === column.kind)}
+              readOnly={readOnly}
+              onAdd={(text) => onAdd(column.kind, text)}
+              onRemove={onRemove}
+            />
+          </div>
         ))}
       </div>
     </section>

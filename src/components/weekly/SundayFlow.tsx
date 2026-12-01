@@ -117,34 +117,37 @@ export function SundayFlow({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <section className="rounded-xl border border-line bg-card p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-4">
           <StepNumber value={1} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold">This week’s result</h2>
-            <p className="mt-0.5 text-xs text-muted">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              This week’s result
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
               {formatWeekRange(weekStartDate)}
             </p>
-            <div className="mt-3 flex flex-wrap items-end gap-3">
-              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+            <div className="mt-3 flex flex-wrap items-baseline gap-3 tabular-nums">
+              <p className="font-display text-4xl font-bold tracking-tight text-ink">
                 {points}
-                <span className="text-base font-medium text-muted"> / 120</span>
+                <span className="font-sans text-[15px] font-medium text-muted"> / 120</span>
               </p>
-              <span className="rounded-full bg-sidebar px-2.5 py-1 text-[11px] font-semibold tabular-nums">
+              <span className="text-[15px] font-semibold text-muted">
                 {percentage}%
               </span>
+              <span className="text-muted" aria-hidden="true">·</span>
               <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                className={`text-[15px] font-semibold ${
                   win
-                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                    : "bg-sidebar text-muted"
+                    ? "text-emerald-700 dark:text-emerald-400"
+                    : "text-muted"
                 }`}
               >
                 {win ? "Win" : "Loss"}
               </span>
             </div>
-            <p className="mt-2 text-xs text-muted">
+            <p className="mt-2 text-[15px] text-muted">
               {win
                 ? "You cleared 50%. Keep the standard, not the streak."
                 : "Below 61 points. Find the one shortcoming, not an excuse."}
@@ -154,18 +157,20 @@ export function SundayFlow({
       </section>
 
       <section className="rounded-xl border border-line bg-card p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-4">
           <StepNumber value={2} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold">The shortcoming</h2>
-            <p className="mt-0.5 text-xs text-muted">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              The shortcoming
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
               Name what slipped and the reason underneath it.
             </p>
-            <form onSubmit={saveReview} className="mt-3 space-y-3">
+            <form onSubmit={saveReview} className="mt-4 space-y-3">
               <div>
                 <label
                   htmlFor={`${weekStartDate}-shortcoming`}
-                  className="block text-xs font-medium text-muted"
+                  className="block text-[13px] font-medium text-muted"
                 >
                   Shortcoming
                 </label>
@@ -180,13 +185,13 @@ export function SundayFlow({
                     setState("idle");
                   }}
                   placeholder="What did not happen that should have?"
-                  className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+                  className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[15px] focus:border-accent focus:outline-none disabled:opacity-60"
                 />
               </div>
               <div>
                 <label
                   htmlFor={`${weekStartDate}-root`}
-                  className="block text-xs font-medium text-muted"
+                  className="block text-[13px] font-medium text-muted"
                 >
                   Root reason
                 </label>
@@ -201,11 +206,11 @@ export function SundayFlow({
                     setState("idle");
                   }}
                   placeholder="Why did it really happen?"
-                  className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+                  className="mt-1.5 w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-[15px] focus:border-accent focus:outline-none disabled:opacity-60"
                 />
               </div>
               {error !== null && (
-                <p role="alert" className="text-xs text-accent">
+                <p role="alert" className="text-[13px] text-accent">
                   {error}
                 </p>
               )}
@@ -217,7 +222,7 @@ export function SundayFlow({
                     state === "saving" ||
                     (shortcoming.trim() === "" && rootReason.trim() === "")
                   }
-                  className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 text-[14px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {state === "saving" ? (
                     <LoaderCircle
@@ -235,14 +240,14 @@ export function SundayFlow({
                     type="button"
                     onClick={() => void deleteReview()}
                     disabled={readOnly || state === "saving"}
-                    className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium text-muted hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-10 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-[14px] font-medium text-muted hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 size={14} aria-hidden="true" />
                     Delete
                   </button>
                 )}
                 {state === "saved" && (
-                  <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
+                  <span className="text-[13px] font-medium text-emerald-700 dark:text-emerald-400">
                     Saved
                   </span>
                 )}
@@ -253,11 +258,13 @@ export function SundayFlow({
       </section>
 
       <section className="rounded-xl border border-line bg-card p-5">
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-4">
           <StepNumber value={3} />
           <div className="min-w-0 flex-1">
-            <h2 className="text-sm font-semibold">Set up next week</h2>
-            <p className="mt-0.5 text-xs text-muted">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              Set up next week
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
               Next week starts {formatWeekRange(nextWeek)}.
             </p>
 

@@ -75,7 +75,26 @@ describe("goals", () => {
       dueDate: "2026-12-20",
       importance: "High",
       urgency: "Medium",
+      milestones: [{ id: "m1", text: "Gather receipts", done: false }],
     });
+    await asUser.mutation(api.goals.setMilestoneStatus, {
+      id: later,
+      milestoneId: "m1",
+      status: "in_progress",
+    });
+    let withMilestone = await asUser.query(api.goals.goalsBundle);
+    expect(
+      withMilestone.deadlines.find((row) => row._id === later)?.milestones,
+    ).toEqual([{ id: "m1", text: "Gather receipts", done: false, status: "in_progress" }]);
+    await asUser.mutation(api.goals.setMilestoneStatus, {
+      id: later,
+      milestoneId: "m1",
+      status: "done",
+    });
+    withMilestone = await asUser.query(api.goals.goalsBundle);
+    expect(
+      withMilestone.deadlines.find((row) => row._id === later)?.milestones,
+    ).toEqual([{ id: "m1", text: "Gather receipts", done: true, status: "done" }]);
     const sooner = await asUser.mutation(api.goals.addDeadline, {
       title: "Renew passport",
       pillar: "intelligence",

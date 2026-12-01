@@ -8,9 +8,6 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(root, "public");
 
-const BG = [22, 22, 24];
-const ACCENT = [220, 38, 38];
-
 const crcTable = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n += 1) {
@@ -72,31 +69,96 @@ function encodePng(size, pixelAt) {
   ]);
 }
 
-// A red ring with a centre dot on the dark brand background.
+function lerp(a, b, t) {
+  return a + (b - a) * t;
+}
+
+function lerpColor(c1, c2, t) {
+  const clamped = Math.max(0, Math.min(1, t));
+  return [
+    lerp(c1[0], c2[0], clamped),
+    lerp(c1[1], c2[1], clamped),
+    lerp(c1[2], c2[2], clamped),
+  ];
+}
+
+function distSegment(px, py, ax, ay, bx, by) {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq));
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
+
+// Simplified Brain/Todo/Timer/Journal mark matching public/favicon.svg (no purple).
+function sampleColor(gx, gy) {
+  let col = [248, 250, 252];
+
+  // Timer track ring
+  const ringDist = Math.abs(Math.hypot(gx - 16, gy - 14) - 8.25);
+  if (ringDist <= 1.25) {
+    col = [226, 232, 240];
+  }
+
+  // Active 270° sky-to-blue timer arc (12 o'clock clockwise to 9 o'clock)
+  const inOmittedQuadrant = gx < 16 && gy < 14;
+  const capTop = Math.hypot(gx - 16, gy - 5.75);
+  const capLeft = Math.hypot(gx - 7.75, gy - 14);
+  const onArc =
+    (!inOmittedQuadrant && ringDist <= 1.375) ||
+    capTop <= 1.375 ||
+    capLeft <= 1.375;
+  if (onArc) {
+    const arcT = Math.max(0, Math.min(1, (gx - 8 + (gy - 6)) / 32));
+    col = lerpColor([14, 165, 233], [37, 99, 235], arcT);
+  }
+
+  // Mind spark node
+  if (Math.hypot(gx - 7.75, gy - 14) <= 2.1) {
+    col = [245, 158, 11];
+  }
+
+  // Todo checkmark
+  const checkDist = Math.min(
+    distSegment(gx, gy, 12.3, 14.3, 14.9, 16.9),
+    distSegment(gx, gy, 14.9, 16.9, 19.9, 11.4),
+  );
+  if (checkDist <= 1.375) {
+    col = [16, 185, 129];
+  }
+
+  // Journal underline
+  if (distSegment(gx, gy, 9.5, 26.5, 22.5, 26.5) <= 1.1) {
+    col = [138, 150, 168];
+  }
+
+  return col;
+}
+
 function makeIcon(size, { scale = 1 } = {}) {
-  const center = size / 2;
-  const outer = size * 0.39 * scale;
-  const inner = size * 0.245 * scale;
-  const dot = size * 0.065 * scale;
   const samples = 3;
+  const center = size / 2;
 
   return encodePng(size, (x, y) => {
-    let hit = 0;
+    let r = 0;
+    let g = 0;
+    let b = 0;
     for (let sy = 0; sy < samples; sy += 1) {
       for (let sx = 0; sx < samples; sx += 1) {
         const px = x + (sx + 0.5) / samples;
         const py = y + (sy + 0.5) / samples;
-        const distance = Math.hypot(px - center, py - center);
-        if ((distance >= inner && distance <= outer) || distance <= dot) {
-          hit += 1;
-        }
+        const gx = ((px - center) / (size * scale)) * 32 + 16;
+        const gy = ((py - center) / (size * scale)) * 32 + 16;
+        const [sr, sg, sb] = sampleColor(gx, gy);
+        r += sr;
+        g += sg;
+        b += sb;
       }
     }
-    const mix = hit / (samples * samples);
-    const color = BG.map((channel, index) =>
-      Math.round(channel + (ACCENT[index] - channel) * mix),
-    );
-    return [color[0], color[1], color[2], 255];
+    const n = samples * samples;
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n), 255];
   });
 }
 

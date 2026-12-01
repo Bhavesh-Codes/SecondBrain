@@ -54,55 +54,58 @@ export function HourSubtraction({
 
   return (
     <details className="group rounded-xl border border-line bg-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-2 text-sm font-semibold">
-          <Clock3 size={16} aria-hidden="true" />
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
+          <Clock3 size={17} aria-hidden="true" />
           Hour subtraction
         </span>
-        <span className="text-xs text-muted">
+        <span className="text-[13px] text-muted tabular-nums">
           {blocked.toFixed(1)}h blocked · {unassigned.toFixed(1)}h free
         </span>
       </summary>
 
-      <div className="border-t border-line px-5 py-4">
-        <label htmlFor={inputId} className="block text-xs font-medium text-muted">
-          Free hours before your next fixed obligation
-        </label>
-        <input
-          id={inputId}
-          type="number"
-          min={0}
-          max={24}
-          step={0.5}
-          value={value}
-          disabled={readOnly}
-          onChange={(event) => setValue(event.target.value)}
-          onBlur={save}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.currentTarget.blur();
-            }
-          }}
-          className="mt-1.5 h-11 w-32 rounded-lg border border-line bg-surface px-3 text-sm tabular-nums focus:border-accent focus:outline-none disabled:opacity-60"
-        />
+      <div className="space-y-4 border-t border-line px-5 py-4">
+        <div>
+          <label htmlFor={inputId} className="block text-[13px] font-medium text-muted">
+            Free hours before your next fixed obligation
+          </label>
+          <input
+            id={inputId}
+            type="number"
+            inputMode="decimal"
+            min={0}
+            max={24}
+            step={0.5}
+            value={value}
+            disabled={readOnly}
+            onChange={(event) => setValue(event.target.value)}
+            onBlur={save}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.currentTarget.blur();
+              }
+            }}
+            className="mt-1.5 h-10 w-32 rounded-lg border border-line bg-surface px-3 text-[15px] tabular-nums focus:border-accent focus:outline-none disabled:opacity-60"
+          />
+        </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-lg bg-sidebar px-3 py-2.5">
-            <p className="text-[11px] text-muted">Time-blocked</p>
-            <p className="mt-0.5 text-lg font-semibold tabular-nums">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-sidebar/70 px-3.5 py-2.5">
+            <p className="text-[13px] text-muted">Time-blocked</p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink">
               {blocked.toFixed(1)}h
             </p>
           </div>
-          <div className="rounded-lg bg-sidebar px-3 py-2.5">
-            <p className="text-[11px] text-muted">Unassigned</p>
-            <p className="mt-0.5 text-lg font-semibold tabular-nums">
+          <div className="rounded-lg bg-sidebar/70 px-3.5 py-2.5">
+            <p className="text-[13px] text-muted">Unassigned</p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-ink">
               {unassigned.toFixed(1)}h
             </p>
           </div>
         </div>
 
         {(invalid > 0 || overlap) && (
-          <div className="mt-3 space-y-1.5 text-xs text-amber-700 dark:text-amber-400">
+          <div className="space-y-1.5 text-[13px] text-amber-800 dark:text-amber-300">
             {invalid > 0 && (
               <p className="flex items-start gap-1.5">
                 <AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -136,12 +139,12 @@ function Panel({
 }) {
   return (
     <details className="group rounded-xl border border-line bg-card">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
-        <span className="flex items-center gap-2 text-sm font-semibold">
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 px-5 py-4 [&::-webkit-details-marker]:hidden">
+        <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-ink">
           {icon}
           {title}
         </span>
-        <span className="rounded-full bg-sidebar px-2 py-0.5 text-[11px] font-medium text-muted tabular-nums">
+        <span className="text-[13px] font-medium text-muted tabular-nums">
           {count}
         </span>
       </summary>
@@ -151,7 +154,7 @@ function Panel({
 }
 
 function EmptyText({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs text-muted">{children}</p>;
+  return <p className="text-[13px] text-muted">{children}</p>;
 }
 
 export function SideBuckets({
@@ -176,7 +179,7 @@ export function SideBuckets({
   onRemoveErrand: (id: Errand["_id"]) => Promise<unknown>;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <PriorityPanel
         priorities={priorities}
         readOnly={readOnly}

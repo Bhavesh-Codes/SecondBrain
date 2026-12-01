@@ -78,12 +78,14 @@ export function SherlockTab({
       : problems.filter((item) => item.status === filter);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <section className="rounded-xl border border-line bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold">Sherlock problem solving</h2>
-            <p className="mt-0.5 text-xs text-muted">
+            <h2 className="text-lg font-semibold tracking-tight text-ink">
+              Sherlock problem solving
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted">
               Trace triggers and underlying needs, score solutions 0–3, and promote fixes to daily rules.
             </p>
           </div>
@@ -91,7 +93,7 @@ export function SherlockTab({
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-white"
+              className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-[14px] font-semibold text-white transition-opacity hover:opacity-90"
             >
               <Plus size={16} aria-hidden="true" />
               New case

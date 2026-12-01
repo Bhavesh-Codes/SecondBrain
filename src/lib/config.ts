@@ -109,6 +109,7 @@ export type ExperimentKind = (typeof EXPERIMENT_KINDS)[number];
 
 export const MANUAL_SECTIONS = [
   "rules",
+  "affirmations",
   "inDoubt",
   "preventive",
   "purpose",
