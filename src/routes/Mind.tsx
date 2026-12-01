@@ -66,6 +66,7 @@ export default function Mind() {
   const { data: bundle, isLive } = useCachedQuery(api.mind.mindBundle, {});
   const readOnly = !isLive;
 
+  const generateUploadUrl = useMutation(api.mind.generateUploadUrl);
   const addManualItem = useMutation(api.mind.addManualItem);
   const updateManualItem = useMutation(api.mind.updateManualItem);
   const toggleManualPurpose = useMutation(api.mind.toggleManualPurpose);
@@ -121,8 +122,11 @@ export default function Mind() {
         <OperatingManualTab
           items={bundle.manualItems}
           readOnly={readOnly}
-          onAdd={(section, text, url) => addManualItem({ section, text, url })}
-          onUpdate={(id, text, url) => updateManualItem({ id, text, url })}
+          onGenerateUploadUrl={() => generateUploadUrl({})}
+          onAdd={(input) => addManualItem(input)}
+          onUpdate={(id, text, url, category) =>
+            updateManualItem({ id, text, url, category })
+          }
           onTogglePurpose={(id) => toggleManualPurpose({ id })}
           onRemove={(id) => removeManualItem({ id })}
         />

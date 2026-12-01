@@ -30,7 +30,6 @@ import type {
   TodayTask,
   UpdateTaskInput,
 } from "../lib/viewTypes";
-import { GoalStrip } from "../components/today/GoalStrip";
 import { BudgetCard } from "../components/today/BudgetCard";
 import { TaskSection } from "../components/today/TaskSection";
 import {
@@ -257,7 +256,6 @@ export default function Today() {
     });
   });
 
-  const setGoalMutation = useMutation(api.primaryGoal.set);
   const setFreeHours = useMutation(api.dayPlans.setFreeHours);
   const setLock = useMutation(api.tomorrowLocks.set);
   const clearLock = useMutation(api.tomorrowLocks.clear);
@@ -336,13 +334,22 @@ export default function Today() {
   const sunday = isSunday(date);
   const targetDate = nextScoringDay(date);
 
+  const focusMinutesToday = Math.floor(bundle.todayFocusSeconds / 60);
+
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
-        <p className="mt-0.5 text-sm text-muted">
-          {formatDateShort(date)} {date.slice(0, 4)}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Today</h1>
+          <p className="mt-0.5 text-sm text-muted">
+            {formatDateShort(date)} {date.slice(0, 4)}
+          </p>
+        </div>
+        {focusMinutesToday > 0 && (
+          <span className="rounded-full bg-sidebar px-3 py-1 text-xs font-medium text-muted tabular-nums">
+            Focused today: {focusMinutesToday}m
+          </span>
+        )}
       </header>
 
       {bundle.settings !== null && !bundle.settings.onboardingDone && (
@@ -352,15 +359,6 @@ export default function Today() {
           onLoadTemplate={() => loadTemplate({ today: date })}
         />
       )}
-
-      <GoalStrip
-        goal={bundle.primaryGoal}
-        today={date}
-        timezone={timezone}
-        now={now}
-        readOnly={readOnly}
-        onSave={(draft) => setGoalMutation(draft)}
-      />
 
       {bundle.todayLock !== null && (
         <section className="rounded-xl border border-accent/30 bg-accent-soft px-5 py-4 dark:bg-accent/10">
@@ -393,6 +391,47 @@ export default function Today() {
         </section>
       )}
 
+      <TaskSection
+        tasks={bundle.tasks}
+        pillars={pillars}
+        readOnly={readOnly}
+        actions={actions}
+        onFocus={(taskId) => {
+          setFocusTaskId(taskId);
+          focusSectionRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "nearest",
+          });
+        }}
+      />
+
+      {(bundle.activeFocus !== null || focusTaskId !== null) && (
+        <div ref={focusSectionRef}>
+          <FocusTimer
+            activeSession={bundle.activeFocus}
+            latestCompletedId={bundle.latestCompletedFocus?._id ?? null}
+            todayFocusSeconds={bundle.todayFocusSeconds}
+            tasks={bundle.tasks}
+            selectedTaskId={focusTaskId}
+            readOnly={readOnly}
+            onStart={(plannedMinutes, taskId) =>
+              startFocus({ plannedMinutes, taskId })
+            }
+            onPause={(id) => pauseFocus({ id })}
+            onResume={(id) => resumeFocus({ id })}
+            onComplete={async (id) => {
+              await completeFocus({ id });
+              setFocusTaskId(null);
+            }}
+            onCancel={async (id) => {
+              await cancelFocus({ id });
+              setFocusTaskId(null);
+            }}
+            onDismiss={() => setFocusTaskId(null)}
+          />
+        </div>
+      )}
+
       {sunday ? (
         <section className="rounded-xl border border-line bg-card p-5">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
@@ -414,38 +453,6 @@ export default function Today() {
       ) : (
         <BudgetCard tasks={bundle.tasks} pillars={pillars} />
       )}
-
-      <div ref={focusSectionRef}>
-        <FocusTimer
-          activeSession={bundle.activeFocus}
-          latestCompletedId={bundle.latestCompletedFocus?._id ?? null}
-          todayFocusSeconds={bundle.todayFocusSeconds}
-          tasks={bundle.tasks}
-          selectedTaskId={focusTaskId}
-          readOnly={readOnly}
-          onStart={(plannedMinutes, taskId) =>
-            startFocus({ plannedMinutes, taskId })
-          }
-          onPause={(id) => pauseFocus({ id })}
-          onResume={(id) => resumeFocus({ id })}
-          onComplete={(id) => completeFocus({ id })}
-          onCancel={(id) => cancelFocus({ id })}
-        />
-      </div>
-
-      <TaskSection
-        tasks={bundle.tasks}
-        pillars={pillars}
-        readOnly={readOnly}
-        actions={actions}
-        onFocus={(taskId) => {
-          setFocusTaskId(taskId);
-          focusSectionRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "nearest",
-          });
-        }}
-      />
 
       <HourSubtraction
         tasks={bundle.tasks}

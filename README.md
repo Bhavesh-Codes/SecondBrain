@@ -26,14 +26,18 @@ Most productivity apps reward busyness—checking off dozens of tiny chores and 
   - **Tomorrow → Today Handoff:** One-tap scheduling for the #1 task locked in the previous night.
   - **Daily 20-Point Budget:** Instant progress bar and per-pillar breakdown against your daily targets.
   - **Weighted Schedule:** Time-blocked tasks with prominent pillar color coding, 3-state status (`Not started` / `In progress` / `Done`), inline subtasks with optional sub-points, alarm toggles, and drag-and-drop or button reordering.
+  - **Focus Timer:** Server-timestamped 25/50/90-minute or custom focus blocks with auto-completion even when backgrounded, Wake Lock support, and daily focused-time tracking.
   - **Hour Subtraction & Side Buckets:** Collapsible panels for free-hours math, Weekly Important reminders, and 0-point Errands.
   - **Nightly Close:** Required end-of-day lock for the next scoring day.
-- **Instant-Paint Offline Shell:** Cached snapshots render immediately on repeat visits and sync in real time once connected; writes pause safely when offline.
-- **Roadmap Views (in progress per `SPEC.md`):**
-  - **Weekly Grid & Sunday Flow:** 6-day scoreboard, bar chart, clone last week, and Performance Review Log.
-  - **Goals & Deadlines:** Primary goal details, priority-derived deadlines, and What Works / What Doesn’t Work experiment board.
-  - **Mind & Debug:** Operating Manual, Behavior Data Drops, Sherlock Problem Solving, and the global *When You Mess Up* modal.
-  - **Focus Timer & Settings:** Cross-device server-timestamped focus sessions, theme/pillar customization, and JSON export/import.
+- **Weekly Grid & Sunday Review**
+  - 6-day `X / 120` scoreboard, Win state (`61+` pts), daily bar chart, pillar balance meters, **Clone Last Week**, and a 3-step **Sunday Review & Next-Week** flow with a live Performance Review Log.
+- **Goals & Deadlines**
+  - Autosaving Primary Goal (with Objective and Must-Do Rule), priority-derived Deadlines (`Critical`, `High`, `Medium`, `Done`), and a **What Works / What Doesn’t Work** Experiment Board.
+- **Mind & Debug + When You Mess Up**
+  - **Operating Manual** (Read Everyday, When in Doubt, Preventive Measures, My Purpose, Visualization Targets), **Behavior Data Drops**, and **Sherlock Problem Solving** with solution scoring and one-tap promotion to daily rules.
+  - Global **When You Mess Up** modal with personal reset script and 3-field intake straight into Sherlock.
+- **Settings, Starter Template & Offline Shell**
+  - Instant-paint IndexedDB cache with realtime Convex sync, customizable timezone/theme/wake-up time/pillar targets, editable starter template, and two-pass JSON export/import.
 
 ## Tech Stack & Deployment
 

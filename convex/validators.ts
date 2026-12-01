@@ -32,6 +32,12 @@ export const subtaskValidator = v.object({
   points: v.optional(v.number()),
 });
 
+export const milestoneValidator = v.object({
+  id: v.string(),
+  text: v.string(),
+  done: v.boolean(),
+});
+
 export const levelValidator = v.union(
   v.literal("High"),
   v.literal("Medium"),

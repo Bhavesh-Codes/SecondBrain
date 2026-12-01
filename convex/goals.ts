@@ -6,6 +6,7 @@ import { isDateString } from "../src/lib/dates";
 import {
   experimentKindValidator,
   levelValidator,
+  milestoneValidator,
   pillarValidator,
 } from "./validators";
 import type { Id } from "./_generated/dataModel";
@@ -87,6 +88,7 @@ export const addDeadline = mutation({
     dueDate: v.string(),
     importance: levelValidator,
     urgency: levelValidator,
+    milestones: v.optional(v.array(milestoneValidator)),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
@@ -94,6 +96,11 @@ export const addDeadline = mutation({
     if (!isDateString(args.dueDate)) {
       throw new Error("Choose a due date.");
     }
+    const milestones = args.milestones?.map((m) => ({
+      id: cleanText(m.id, "Milestone ID", 100),
+      text: cleanText(m.text, "Milestone", MAX_TITLE),
+      done: m.done,
+    }));
     return await ctx.db.insert("deadlines", {
       userId,
       title,
@@ -102,6 +109,56 @@ export const addDeadline = mutation({
       importance: args.importance,
       urgency: args.urgency,
       done: false,
+      ...(milestones && milestones.length > 0 ? { milestones } : {}),
+    });
+  },
+});
+
+export const addMilestone = mutation({
+  args: {
+    id: v.id("deadlines"),
+    milestoneId: v.string(),
+    text: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const row = await ownDeadline(ctx, userId, args.id);
+    const existing = row.milestones ?? [];
+    await ctx.db.patch(row._id, {
+      milestones: [
+        ...existing,
+        {
+          id: cleanText(args.milestoneId, "Milestone ID", 100),
+          text: cleanText(args.text, "Milestone", MAX_TITLE),
+          done: false,
+        },
+      ],
+    });
+  },
+});
+
+export const toggleMilestone = mutation({
+  args: { id: v.id("deadlines"), milestoneId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const row = await ownDeadline(ctx, userId, args.id);
+    const existing = row.milestones ?? [];
+    await ctx.db.patch(row._id, {
+      milestones: existing.map((m) =>
+        m.id === args.milestoneId ? { ...m, done: !m.done } : m,
+      ),
+    });
+  },
+});
+
+export const removeMilestone = mutation({
+  args: { id: v.id("deadlines"), milestoneId: v.string() },
+  handler: async (ctx, args) => {
+    const userId = await requireUserId(ctx);
+    const row = await ownDeadline(ctx, userId, args.id);
+    const existing = row.milestones ?? [];
+    await ctx.db.patch(row._id, {
+      milestones: existing.filter((m) => m.id !== args.milestoneId),
     });
   },
 });

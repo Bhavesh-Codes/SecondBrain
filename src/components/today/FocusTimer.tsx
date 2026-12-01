@@ -6,6 +6,7 @@ import {
   Play,
   Square,
   Timer,
+  X,
 } from "lucide-react";
 import type { ActiveFocusSession, TodayTask } from "../../lib/viewTypes";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -68,6 +69,7 @@ export function FocusTimer({
   onResume,
   onComplete,
   onCancel,
+  onDismiss,
 }: {
   activeSession: ActiveFocusSession;
   latestCompletedId: string | null;
@@ -80,6 +82,7 @@ export function FocusTimer({
   onResume: (id: Id<"focusSessions">) => Promise<unknown>;
   onComplete: (id: Id<"focusSessions">) => Promise<unknown>;
   onCancel: (id: Id<"focusSessions">) => Promise<unknown>;
+  onDismiss?: () => void;
 }) {
   const [minutes, setMinutes] = useState(25);
   const [customMinutes, setCustomMinutes] = useState("");
@@ -340,9 +343,21 @@ export function FocusTimer({
             </p>
           </div>
         </div>
-        <span className="rounded-full bg-sidebar px-2.5 py-0.5 text-xs font-medium text-muted tabular-nums">
-          Focused today: {formatFocusTotal(todayFocusSeconds)}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-sidebar px-2.5 py-0.5 text-xs font-medium text-muted tabular-nums">
+            Focused today: {formatFocusTotal(todayFocusSeconds)}
+          </span>
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+              aria-label="Close focus timer"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

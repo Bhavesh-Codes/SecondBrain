@@ -110,7 +110,7 @@ export const mindBundle = query({
   args: {},
   handler: async (ctx) => {
     const userId = await requireUserId(ctx);
-    const manualItems = await ctx.db
+    const rawManualItems = await ctx.db
       .query("manualItems")
       .withIndex("by_user_section", (q) => q.eq("userId", userId))
       .collect();
@@ -125,9 +125,21 @@ export const mindBundle = query({
       .order("desc")
       .take(50);
 
+    const manualItems = await Promise.all(
+      rawManualItems
+        .sort((a, b) => a.order - b.order)
+        .map(async (item) => ({
+          ...item,
+          imageUrl:
+            item.imageStorageId !== undefined
+              ? ((await ctx.storage.getUrl(item.imageStorageId)) ?? undefined)
+              : undefined,
+        })),
+    );
+
     return {
       userId,
-      manualItems: manualItems.sort((a, b) => a.order - b.order),
+      manualItems,
       dataDrops: dataDrops.sort(
         (a, b) =>
           b.date.localeCompare(a.date) || b._creationTime - a._creationTime,
@@ -137,23 +149,41 @@ export const mindBundle = query({
   },
 });
 
+export const generateUploadUrl = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await requireUserId(ctx);
+    return await ctx.storage.generateUploadUrl();
+  },
+});
+
 export const addManualItem = mutation({
   args: {
     section: manualSectionValidator,
     text: v.string(),
     url: v.optional(v.string()),
+    category: v.optional(v.string()),
+    imageStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const text = cleanRequired(args.text, "Item", MAX_SHORT);
     const url =
       args.section === "visualization" ? cleanUrl(args.url) : undefined;
+    const category =
+      args.section === "visualization" && args.category?.trim()
+        ? cleanOptional(args.category, "Category", 40)
+        : undefined;
     return await ctx.db.insert("manualItems", {
       userId,
       section: args.section,
       text,
       ...(args.section === "purpose" ? { done: false } : {}),
       ...(url !== undefined ? { url } : {}),
+      ...(category !== undefined ? { category } : {}),
+      ...(args.section === "visualization" && args.imageStorageId !== undefined
+        ? { imageStorageId: args.imageStorageId }
+        : {}),
       order: await nextManualOrder(ctx, userId, args.section),
     });
   },
@@ -164,6 +194,7 @@ export const updateManualItem = mutation({
     id: v.id("manualItems"),
     text: v.string(),
     url: v.optional(v.union(v.string(), v.null())),
+    category: v.optional(v.union(v.string(), v.null())),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
@@ -172,6 +203,12 @@ export const updateManualItem = mutation({
     const patch: Record<string, unknown> = { text, isTemplate: undefined };
     if (row.section === "visualization" && args.url !== undefined) {
       patch.url = cleanUrl(args.url);
+    }
+    if (row.section === "visualization" && args.category !== undefined) {
+      patch.category =
+        args.category === null || args.category.trim() === ""
+          ? undefined
+          : cleanOptional(args.category, "Category", 40);
     }
     await ctx.db.patch(row._id, patch);
   },
@@ -194,6 +231,9 @@ export const removeManualItem = mutation({
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
     const row = await ownManualItem(ctx, userId, args.id);
+    if (row.imageStorageId !== undefined) {
+      await ctx.storage.delete(row.imageStorageId);
+    }
     await ctx.db.delete(row._id);
   },
 });

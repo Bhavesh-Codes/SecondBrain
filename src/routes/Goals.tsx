@@ -42,10 +42,15 @@ export default function Goals() {
           importance: args.importance,
           urgency: args.urgency,
           done: false,
+          ...(args.milestones ? { milestones: args.milestones } : {}),
         },
       ],
     });
   });
+
+  const addMilestone = useMutation(api.goals.addMilestone);
+  const toggleMilestone = useMutation(api.goals.toggleMilestone);
+  const removeMilestone = useMutation(api.goals.removeMilestone);
 
   const toggleDeadline = useMutation(
     api.goals.toggleDeadlineDone,
@@ -122,7 +127,7 @@ export default function Goals() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
         <p className="mt-0.5 text-sm text-muted">
-          Primary goal, priority-ranked deadlines and what works.
+          Primary goal, secondary goals with milestones and what works.
         </p>
       </header>
 
@@ -144,6 +149,15 @@ export default function Goals() {
         onAdd={(input) => addDeadline(input)}
         onToggle={(id) => toggleDeadline({ id })}
         onRemove={(id) => removeDeadline({ id })}
+        onAddMilestone={(id, text) =>
+          addMilestone({ id, milestoneId: crypto.randomUUID(), text })
+        }
+        onToggleMilestone={(id, milestoneId) =>
+          toggleMilestone({ id, milestoneId })
+        }
+        onRemoveMilestone={(id, milestoneId) =>
+          removeMilestone({ id, milestoneId })
+        }
       />
 
       <ExperimentsBoard

@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { CalendarClock, Check, LoaderCircle, Target, TriangleAlert } from "lucide-react";
+import {
+  CalendarClock,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Flame,
+  LoaderCircle,
+  Pencil,
+  Target,
+  TriangleAlert,
+  X,
+} from "lucide-react";
 import {
   addDays,
   endOfDayInstant,
@@ -36,10 +47,30 @@ export function PrimaryGoalCard({
   const initial = useRef<GoalDraft>(goalToDraft(goal, today)).current;
   const [draft, setDraft] = useState<GoalDraft>(initial);
   const [saved, setSaved] = useState<GoalDraft>(initial);
+  const [editing, setEditing] = useState(goal === null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const [state, setState] = useState<SaveState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [liveNow, setLiveNow] = useState(() => now);
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
+
+  useEffect(() => {
+    setLiveNow(now);
+  }, [now]);
+
+  useEffect(() => {
+    if (!isDateString(draft.deadline)) {
+      return;
+    }
+    const tick = () => setLiveNow(new Date());
+    const interval = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [draft.deadline]);
 
   const trimmed: GoalDraft = {
     title: draft.title.trim(),
@@ -79,141 +110,281 @@ export function PrimaryGoalCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, dirty, valid, readOnly]);
 
-  const countdown = primaryGoalCountdown(trimmed.deadline, timezone, now);
+  const countdown = primaryGoalCountdown(trimmed.deadline, timezone, liveNow);
   const remainingMs = isDateString(trimmed.deadline)
     ? Math.max(
         0,
-        endOfDayInstant(trimmed.deadline, timezone).getTime() - now.getTime(),
+        endOfDayInstant(trimmed.deadline, timezone).getTime() - liveNow.getTime(),
       )
     : 0;
-  const pulse = countdown.passed
-    ? "text-accent"
+  const seconds = Math.floor((remainingMs % 60_000) / 1000);
+  const urgency = countdown.passed
+    ? {
+        badge: "Deadline passed",
+        badgeClass: "bg-accent/15 text-accent",
+        tileClass: "bg-sidebar border-line",
+        valueClass: "text-ink",
+      }
     : countdown.days <= 3
-      ? "text-accent"
+      ? {
+          badge: countdown.days === 0 ? "Due today" : "Final stretch",
+          badgeClass: "bg-accent/15 text-accent",
+          tileClass: "bg-accent-soft/70 border-accent/25 dark:bg-accent/10",
+          valueClass: "text-accent",
+        }
       : countdown.days <= 14
-        ? "text-amber-700 dark:text-amber-300"
-        : "text-ink";
+        ? {
+            badge: "Closing in",
+            badgeClass: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+            tileClass: "bg-amber-500/[0.08] border-amber-500/20",
+            valueClass: "text-ink",
+          }
+        : {
+            badge: "On the clock",
+            badgeClass: "bg-sidebar text-muted",
+            tileClass: "bg-sidebar border-line",
+            valueClass: "text-ink",
+          };
+
+  const hasDetails = Boolean(trimmed.objective || trimmed.mustDo);
 
   return (
-    <section className="rounded-xl border border-line border-l-4 border-l-accent bg-card p-5">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent dark:bg-accent/10">
+    <section className="rounded-2xl border border-line border-l-4 border-l-accent bg-card p-5">
+      {/* Header: Hero goal title + compact Edit/Done button */}
+      <div className="flex items-start justify-between gap-2.5">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent dark:bg-accent/10">
             <Target size={18} aria-hidden="true" />
           </span>
-          <div>
-            <h2 className="text-sm font-semibold">Primary goal</h2>
-            <p className="mt-0.5 text-xs text-muted">
-              The one outcome this season is for. It saves as you type.
-            </p>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+                Primary goal
+              </span>
+              {isDateString(trimmed.deadline) && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${urgency.badgeClass}`}
+                >
+                  {!countdown.passed && countdown.days <= 3 && (
+                    <Flame size={10} aria-hidden="true" />
+                  )}
+                  {urgency.badge}
+                </span>
+              )}
+              <SaveIndicator state={state} readOnly={readOnly} />
+            </div>
+
+            {!editing && (
+              <>
+                <h2 className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">
+                  {trimmed.title || "Set your primary goal"}
+                </h2>
+                <p className="mt-1 flex items-center gap-1.5 text-xs text-muted">
+                  <CalendarClock size={13} aria-hidden="true" />
+                  {isDateString(trimmed.deadline)
+                    ? `Deadline · ${formatDateMedium(trimmed.deadline)}`
+                    : "No deadline set"}
+                </p>
+              </>
+            )}
           </div>
         </div>
-        <SaveIndicator state={state} readOnly={readOnly} />
+
+        {!readOnly && (
+          <button
+            type="button"
+            onClick={() => setEditing((e) => !e)}
+            aria-label={editing ? "Close editor" : "Edit primary goal"}
+            title={editing ? "Done" : "Edit"}
+            className={`grid size-8 shrink-0 place-items-center rounded-lg border transition-colors ${
+              editing
+                ? "border-accent/30 bg-accent-soft text-accent"
+                : "border-line bg-surface text-muted hover:bg-hover hover:text-ink"
+            }`}
+          >
+            {editing ? (
+              <X size={15} aria-hidden="true" />
+            ) : (
+              <Pencil size={14} aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_11rem]">
-        <Field id="goal-title" label="Outcome">
-          <input
-            id="goal-title"
-            value={draft.title}
-            maxLength={200}
-            disabled={readOnly}
-            onChange={(event) =>
-              setDraft((current) => ({ ...current, title: event.target.value }))
-            }
-            placeholder="What are you finishing?"
-            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-          />
-        </Field>
-        <Field id="goal-deadline" label="Hard deadline">
-          <input
-            id="goal-deadline"
-            type="date"
-            value={draft.deadline}
-            disabled={readOnly}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                deadline: event.target.value,
-              }))
-            }
-            className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-          />
-        </Field>
-      </div>
+      {/* Edit mode */}
+      {editing && (
+        <div className="mt-4 space-y-3 border-t border-line pt-4">
+          <div className="grid gap-3 sm:grid-cols-[1fr_11rem]">
+            <Field id="goal-title" label="Outcome">
+              <input
+                id="goal-title"
+                value={draft.title}
+                maxLength={200}
+                disabled={readOnly}
+                onChange={(event) =>
+                  setDraft((current) => ({ ...current, title: event.target.value }))
+                }
+                placeholder="What are you finishing?"
+                className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm font-medium focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </Field>
+            <Field id="goal-deadline" label="Hard deadline">
+              <input
+                id="goal-deadline"
+                type="date"
+                value={draft.deadline}
+                disabled={readOnly}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    deadline: event.target.value,
+                  }))
+                }
+                className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </Field>
+          </div>
 
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <Field id="goal-objective" label="Objective">
-          <textarea
-            id="goal-objective"
-            value={draft.objective}
-            rows={3}
-            maxLength={2000}
-            disabled={readOnly}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                objective: event.target.value,
-              }))
-            }
-            placeholder="What does done look like, in plain terms?"
-            className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-          />
-        </Field>
-        <Field id="goal-must-do" label="Must-do rule">
-          <textarea
-            id="goal-must-do"
-            value={draft.mustDo}
-            rows={3}
-            maxLength={500}
-            disabled={readOnly}
-            onChange={(event) =>
-              setDraft((current) => ({
-                ...current,
-                mustDo: event.target.value,
-              }))
-            }
-            placeholder="The one rule that protects this goal."
-            className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-          />
-        </Field>
-      </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field id="goal-objective" label="Objective">
+              <textarea
+                id="goal-objective"
+                value={draft.objective}
+                rows={3}
+                maxLength={2000}
+                disabled={readOnly}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    objective: event.target.value,
+                  }))
+                }
+                placeholder="What does done look like, in plain terms?"
+                className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </Field>
+            <Field id="goal-must-do" label="Must-do rule">
+              <textarea
+                id="goal-must-do"
+                value={draft.mustDo}
+                rows={3}
+                maxLength={500}
+                disabled={readOnly}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    mustDo: event.target.value,
+                  }))
+                }
+                placeholder="The one rule that protects this goal."
+                className="w-full resize-y rounded-lg border border-line bg-surface px-3 py-2 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+              />
+            </Field>
+          </div>
+        </div>
+      )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3.5">
-        <p className="flex items-center gap-1.5 text-xs text-muted">
-          <CalendarClock size={13} aria-hidden="true" />
-          {isDateString(trimmed.deadline)
-            ? `Deadline · ${formatDateMedium(trimmed.deadline)}`
-            : "Choose a deadline"}
+      {/* Live 4-tile countdown */}
+      {isDateString(trimmed.deadline) && !countdown.passed && (
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          {[
+            {
+              value: String(countdown.days),
+              label: countdown.days === 1 ? "day" : "days",
+            },
+            {
+              value: pad2(countdown.hours),
+              label: countdown.hours === 1 ? "hr" : "hrs",
+            },
+            {
+              value: pad2(countdown.minutes),
+              label: countdown.minutes === 1 ? "min" : "mins",
+            },
+            {
+              value: pad2(seconds),
+              label: "sec",
+            },
+          ].map((part) => (
+            <div
+              key={part.label}
+              className={`rounded-xl border px-2 py-2.5 text-center ${urgency.tileClass}`}
+            >
+              <p
+                className={`text-xl font-bold tracking-tight tabular-nums sm:text-2xl ${urgency.valueClass}`}
+              >
+                {part.value}
+              </p>
+              <p className="mt-0.5 text-[10px] font-medium tracking-wider text-muted uppercase">
+                {part.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {countdown.passed && (
+        <div className="mt-4 rounded-xl border border-accent/25 bg-accent-soft/60 px-3 py-2.5 text-center dark:bg-accent/10">
+          <p className="text-xs font-semibold text-accent">
+            Deadline passed — set your next target
+          </p>
+        </div>
+      )}
+
+      {/* Collapsible Objective & Must-do rule in view mode */}
+      {!editing && hasDetails && (
+        <div className="mt-4 border-t border-line pt-3">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((open) => !open)}
+            aria-expanded={detailsOpen}
+            className="flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink"
+          >
+            {detailsOpen ? (
+              <ChevronDown size={14} aria-hidden="true" />
+            ) : (
+              <ChevronRight size={14} aria-hidden="true" />
+            )}
+            Objective &amp; must-do rule
+          </button>
+
+          {detailsOpen && (
+            <dl className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {trimmed.objective && (
+                <div className="rounded-xl bg-sidebar/60 p-3">
+                  <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+                    Objective
+                  </dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-ink">
+                    {trimmed.objective}
+                  </dd>
+                </div>
+              )}
+              {trimmed.mustDo && (
+                <div className="rounded-xl bg-sidebar/60 p-3">
+                  <dt className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+                    Must-do rule
+                  </dt>
+                  <dd className="mt-1 text-sm leading-relaxed text-ink">
+                    {trimmed.mustDo}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          )}
+        </div>
+      )}
+
+      {!valid && dirty && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
+          <TriangleAlert size={13} aria-hidden="true" />
+          Add an outcome and a deadline to save.
         </p>
-        {isDateString(trimmed.deadline) && !countdown.passed && (
-          <p className={`text-xs font-semibold tabular-nums ${pulse}`}>
-            {countdown.days}d {pad2(countdown.hours)}h {pad2(countdown.minutes)}m{" "}
-            {pad2(Math.floor((remainingMs % 60_000) / 1000))}s left
-          </p>
-        )}
-        {countdown.passed && (
-          <p className="rounded-full bg-accent/12 px-2.5 py-1 text-[11px] font-semibold text-accent">
-            Deadline passed — set the next target
-          </p>
-        )}
-        {!valid && dirty && (
-          <p className="flex items-center gap-1.5 text-xs text-amber-700 dark:text-amber-300">
-            <TriangleAlert size={13} aria-hidden="true" />
-            Add an outcome and a deadline to save.
-          </p>
-        )}
-        {error !== null && (
-          <p role="alert" className="text-xs text-accent">
-            {error}
-          </p>
-        )}
-        {goal === null && (
-          <p className="text-xs text-muted">
-            This also fills the goal strip on Today.
-          </p>
-        )}
-      </div>
+      )}
+      {error !== null && (
+        <p role="alert" className="mt-3 text-xs text-accent">
+          {error}
+        </p>
+      )}
     </section>
   );
 }
@@ -263,24 +434,24 @@ function SaveIndicator({
   }
   if (state === "saving") {
     return (
-      <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-        <LoaderCircle size={12} className="animate-spin" aria-hidden="true" />
+      <span className="flex items-center gap-1 text-[11px] font-medium text-muted">
+        <LoaderCircle size={11} className="animate-spin" aria-hidden="true" />
         Saving
       </span>
     );
   }
   if (state === "saved") {
     return (
-      <span className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-        <Check size={12} aria-hidden="true" />
+      <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+        <Check size={11} aria-hidden="true" />
         Saved
       </span>
     );
   }
   if (state === "error") {
     return (
-      <span className="flex items-center gap-1.5 text-[11px] font-medium text-accent">
-        <TriangleAlert size={12} aria-hidden="true" />
+      <span className="flex items-center gap-1 text-[11px] font-medium text-accent">
+        <TriangleAlert size={11} aria-hidden="true" />
         Not saved
       </span>
     );

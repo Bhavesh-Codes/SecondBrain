@@ -153,49 +153,6 @@ export default function Weekly() {
         <WeeklySkeleton />
       ) : (
         <>
-          <WeekScoreboard
-            days={bundle.days}
-            tasks={bundle.tasks}
-            pillars={bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS}
-            readOnly={readOnly}
-            onSaveTarget={saveTarget}
-          />
-
-          {bundle.tasks.length === 0 && (
-            <section className="rounded-xl border border-dashed border-line bg-card px-5 py-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <p className="text-sm font-semibold">This week is empty</p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Copy last week’s plan, then adjust it. Times and weights stay.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void cloneIntoViewedWeek()}
-                  disabled={readOnly || cloneBusy}
-                  className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {cloneBusy ? (
-                    <LoaderCircle
-                      size={15}
-                      className="animate-spin"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Copy size={15} aria-hidden="true" />
-                  )}
-                  Clone last week
-                </button>
-              </div>
-              {cloneError !== null && (
-                <p role="alert" className="mt-2 text-xs text-accent">
-                  {cloneError}
-                </p>
-              )}
-            </section>
-          )}
-
           <WeekDayTabs
             days={bundle.days}
             tasks={bundle.tasks}
@@ -247,6 +204,49 @@ export default function Weekly() {
               requireTimes={false}
             />
           )}
+
+          {bundle.tasks.length === 0 && (
+            <section className="rounded-xl border border-dashed border-line bg-card px-5 py-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">This week is empty</p>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Copy last week’s plan, then adjust it. Times and weights stay.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void cloneIntoViewedWeek()}
+                  disabled={readOnly || cloneBusy}
+                  className="flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {cloneBusy ? (
+                    <LoaderCircle
+                      size={15}
+                      className="animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Copy size={15} aria-hidden="true" />
+                  )}
+                  Clone last week
+                </button>
+              </div>
+              {cloneError !== null && (
+                <p role="alert" className="mt-2 text-xs text-accent">
+                  {cloneError}
+                </p>
+              )}
+            </section>
+          )}
+
+          <WeekScoreboard
+            days={bundle.days}
+            tasks={bundle.tasks}
+            pillars={bundle.settings?.pillars ?? DEFAULT_PILLAR_SETTINGS}
+            readOnly={readOnly}
+            onSaveTarget={saveTarget}
+          />
 
           <ReviewLog
             entries={log ?? []}

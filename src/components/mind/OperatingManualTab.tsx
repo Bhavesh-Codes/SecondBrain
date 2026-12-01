@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
 import {
-  Check,
-  ExternalLink,
+  Compass,
+  Flame,
   Pencil,
   Plus,
   Sparkles,
@@ -11,8 +11,9 @@ import {
 import type { ManualSection } from "../../lib/config";
 import type { ManualItem } from "../../lib/viewTypes";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { VisualizationSection } from "./VisualizationSection";
 
-const SECTIONS: readonly {
+const TEXT_SECTIONS_TOP: readonly {
   key: ManualSection;
   title: string;
   description: string;
@@ -24,8 +25,25 @@ const SECTIONS: readonly {
     title: "Read everyday",
     description: "Non-negotiable rules and promoted fixes to review daily.",
     placeholder: "Add a daily rule...",
-    emptyText: "No daily rules yet. Add your own or promote a Sherlock fix.",
+    emptyText: "No daily rules yet. Click Add when you want to record one.",
   },
+];
+
+const PURPOSE_SECTION = {
+  key: "purpose" as const,
+  title: "My purpose",
+  description: "Your north star — why the daily discipline matters.",
+  placeholder: "Add a purpose statement...",
+  emptyText: "No purpose statements yet. Click Add to write what you are building toward.",
+};
+
+const TEXT_SECTIONS_BOTTOM: readonly {
+  key: ManualSection;
+  title: string;
+  description: string;
+  placeholder: string;
+  emptyText: string;
+}[] = [
   {
     key: "inDoubt",
     title: "When in doubt",
@@ -40,52 +58,78 @@ const SECTIONS: readonly {
     placeholder: "Add a preventive guardrail...",
     emptyText: "No preventive measures yet.",
   },
-  {
-    key: "purpose",
-    title: "My purpose",
-    description: "Reasons and commitments you are building toward.",
-    placeholder: "Add a purpose statement...",
-    emptyText: "No purpose items yet.",
-  },
-  {
-    key: "visualization",
-    title: "Visualization targets",
-    description: "Concrete targets with optional reference links.",
-    placeholder: "Target label...",
-    emptyText: "No visualization targets yet.",
-  },
 ];
 
 export function OperatingManualTab({
   items,
   readOnly,
+  onGenerateUploadUrl,
   onAdd,
   onUpdate,
-  onTogglePurpose,
+  onTogglePurpose: _onTogglePurpose,
   onRemove,
 }: {
   items: readonly ManualItem[];
   readOnly: boolean;
-  onAdd: (section: ManualSection, text: string, url?: string) => Promise<unknown>;
+  onGenerateUploadUrl: () => Promise<string>;
+  onAdd: (input: {
+    section: ManualSection;
+    text: string;
+    url?: string;
+    category?: string;
+    imageStorageId?: Id<"_storage">;
+  }) => Promise<unknown>;
   onUpdate: (
     id: Id<"manualItems">,
     text: string,
     url?: string | null,
+    category?: string | null,
   ) => Promise<unknown>;
   onTogglePurpose: (id: Id<"manualItems">) => Promise<unknown>;
   onRemove: (id: Id<"manualItems">) => Promise<unknown>;
 }) {
   return (
     <div className="space-y-4">
-      {SECTIONS.map((section) => (
+      {TEXT_SECTIONS_TOP.map((section) => (
         <ManualSectionCard
           key={section.key}
           section={section}
           items={items.filter((item) => item.section === section.key)}
           readOnly={readOnly}
-          onAdd={(text, url) => onAdd(section.key, text, url)}
-          onUpdate={onUpdate}
-          onTogglePurpose={onTogglePurpose}
+          accentVariant="rules"
+          onAdd={(text) => onAdd({ section: section.key, text })}
+          onUpdate={(id, text) => onUpdate(id, text)}
+          onRemove={onRemove}
+        />
+      ))}
+
+      <VisualizationSection
+        items={items.filter((item) => item.section === "visualization")}
+        readOnly={readOnly}
+        onGenerateUploadUrl={onGenerateUploadUrl}
+        onAdd={(input) => onAdd({ section: "visualization", ...input })}
+        onUpdate={onUpdate}
+        onRemove={onRemove}
+      />
+
+      <ManualSectionCard
+        section={PURPOSE_SECTION}
+        items={items.filter((item) => item.section === "purpose")}
+        readOnly={readOnly}
+        accentVariant="purpose"
+        onAdd={(text) => onAdd({ section: "purpose", text })}
+        onUpdate={(id, text) => onUpdate(id, text)}
+        onRemove={onRemove}
+      />
+
+      {TEXT_SECTIONS_BOTTOM.map((section) => (
+        <ManualSectionCard
+          key={section.key}
+          section={section}
+          items={items.filter((item) => item.section === section.key)}
+          readOnly={readOnly}
+          onAdd={(text) => onAdd({ section: section.key, text })}
+          onUpdate={(id, text) => onUpdate(id, text)}
           onRemove={onRemove}
         />
       ))}
@@ -97,34 +141,36 @@ function ManualSectionCard({
   section,
   items,
   readOnly,
+  accentVariant = "default",
   onAdd,
   onUpdate,
-  onTogglePurpose,
   onRemove,
 }: {
-  section: (typeof SECTIONS)[number];
+  section: {
+    key: ManualSection;
+    title: string;
+    description: string;
+    placeholder: string;
+    emptyText: string;
+  };
   items: readonly ManualItem[];
   readOnly: boolean;
-  onAdd: (text: string, url?: string) => Promise<unknown>;
-  onUpdate: (
-    id: Id<"manualItems">,
-    text: string,
-    url?: string | null,
-  ) => Promise<unknown>;
-  onTogglePurpose: (id: Id<"manualItems">) => Promise<unknown>;
+  accentVariant?: "default" | "rules" | "purpose";
+  onAdd: (text: string) => Promise<unknown>;
+  onUpdate: (id: Id<"manualItems">, text: string) => Promise<unknown>;
   onRemove: (id: Id<"manualItems">) => Promise<unknown>;
 }) {
+  const [adding, setAdding] = useState(false);
+  const [managing, setManaging] = useState(false);
   const [text, setText] = useState("");
-  const [url, setUrl] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<Id<"manualItems"> | null>(null);
   const [editText, setEditText] = useState("");
-  const [editUrl, setEditUrl] = useState("");
   const [editError, setEditError] = useState<string | null>(null);
   const inputId = useId();
-  const isViz = section.key === "visualization";
-  const isPurpose = section.key === "purpose";
+  const purposeStyle = accentVariant === "purpose";
+  const rulesStyle = accentVariant === "rules";
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -134,9 +180,9 @@ function ManualSectionCard({
     }
     setSaving(true);
     try {
-      await onAdd(text.trim(), isViz && url.trim() ? url.trim() : undefined);
+      await onAdd(text.trim());
       setText("");
-      setUrl("");
+      setAdding(false);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not add item.");
     } finally {
@@ -147,7 +193,6 @@ function ManualSectionCard({
   function startEdit(item: ManualItem) {
     setEditingId(item._id);
     setEditText(item.text);
-    setEditUrl(item.url ?? "");
     setEditError(null);
   }
 
@@ -158,11 +203,7 @@ function ManualSectionCard({
       return;
     }
     try {
-      await onUpdate(
-        id,
-        editText.trim(),
-        isViz ? (editUrl.trim() ? editUrl.trim() : null) : undefined,
-      );
+      await onUpdate(id, editText.trim());
       setEditingId(null);
     } catch (caught) {
       setEditError(
@@ -172,43 +213,107 @@ function ManualSectionCard({
   }
 
   return (
-    <section className="rounded-xl border border-line bg-card p-5">
-      <h2 className="text-sm font-semibold">{section.title}</h2>
-      <p className="mt-0.5 text-xs text-muted">{section.description}</p>
+    <section
+      className={
+        rulesStyle
+          ? "rounded-2xl border border-accent/30 border-l-4 border-l-accent bg-accent-soft/35 p-5 dark:bg-accent/[0.06]"
+          : purposeStyle
+            ? "rounded-2xl border border-amber-500/30 bg-gradient-to-br from-amber-500/[0.08] via-card to-orange-500/[0.04] p-5"
+            : "rounded-xl border border-line bg-card p-5"
+      }
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          {rulesStyle && (
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent/15 text-accent">
+              <Flame size={16} aria-hidden="true" />
+            </span>
+          )}
+          {purposeStyle && (
+            <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300">
+              <Compass size={17} aria-hidden="true" />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h2
+              className={
+                rulesStyle || purposeStyle
+                  ? "text-base font-bold tracking-tight"
+                  : "text-sm font-semibold"
+              }
+            >
+              {section.title}
+            </h2>
+            <p className="mt-0.5 text-xs text-muted">{section.description}</p>
+          </div>
+        </div>
 
-      <form onSubmit={handleAdd} className="mt-3 flex flex-wrap gap-2">
-        <label htmlFor={inputId} className="sr-only">
-          {section.title}
-        </label>
-        <input
-          id={inputId}
-          value={text}
-          disabled={readOnly || saving}
-          maxLength={500}
-          onChange={(event) => setText(event.target.value)}
-          placeholder={section.placeholder}
-          className="h-10 min-w-[12rem] flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-        />
-        {isViz && (
-          <input
-            type="url"
-            value={url}
-            disabled={readOnly || saving}
-            onChange={(event) => setUrl(event.target.value)}
-            placeholder="https://... (optional)"
-            aria-label="Optional reference URL"
-            className="h-10 min-w-[11rem] flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
-          />
+        {!readOnly && (
+          <div className="flex shrink-0 items-center gap-1">
+            {items.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setManaging((m) => !m);
+                  setEditingId(null);
+                }}
+                aria-label={managing ? "Done editing" : `Edit ${section.title}`}
+                title={managing ? "Done" : "Edit"}
+                className={`grid size-8 place-items-center rounded-lg border transition-colors ${
+                  managing
+                    ? "border-accent/30 bg-accent-soft text-accent"
+                    : "border-line bg-card text-muted hover:bg-hover hover:text-ink"
+                }`}
+              >
+                <Pencil size={14} aria-hidden="true" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setAdding((a) => !a)}
+              aria-label={adding ? "Close add form" : `Add to ${section.title}`}
+              title={adding ? "Close" : "Add"}
+              className={`grid size-8 place-items-center rounded-lg border transition-colors ${
+                adding
+                  ? "border-accent/30 bg-accent-soft text-accent"
+                  : "border-line bg-card text-ink hover:bg-hover"
+              }`}
+            >
+              {adding ? (
+                <X size={14} aria-hidden="true" />
+              ) : (
+                <Plus size={15} aria-hidden="true" />
+              )}
+            </button>
+          </div>
         )}
-        <button
-          type="submit"
-          disabled={readOnly || saving || text.trim().length === 0}
-          className="flex h-10 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-white disabled:opacity-40"
-        >
-          <Plus size={16} aria-hidden="true" />
-          Add
-        </button>
-      </form>
+      </div>
+
+      {adding && !readOnly && (
+        <form onSubmit={handleAdd} className="mt-3 flex flex-wrap gap-2">
+          <label htmlFor={inputId} className="sr-only">
+            {section.title}
+          </label>
+          <input
+            id={inputId}
+            value={text}
+            disabled={saving}
+            maxLength={500}
+            autoFocus
+            onChange={(event) => setText(event.target.value)}
+            placeholder={section.placeholder}
+            className="h-10 min-w-[12rem] flex-1 rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={saving || text.trim().length === 0}
+            className="flex h-10 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-sm font-semibold text-white disabled:opacity-40"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Save
+          </button>
+        </form>
+      )}
 
       {error && (
         <p role="alert" className="mt-2 text-xs text-accent">
@@ -219,9 +324,22 @@ function ManualSectionCard({
       {items.length === 0 ? (
         <p className="mt-4 text-xs text-muted">{section.emptyText}</p>
       ) : (
-        <ul className="mt-3 divide-y divide-line/70">
+        <ul
+          className={
+            purposeStyle
+              ? "mt-3.5 grid gap-2.5 sm:grid-cols-2"
+              : "mt-3 divide-y divide-line/70"
+          }
+        >
           {items.map((item) => (
-            <li key={item._id} className="py-2.5">
+            <li
+              key={item._id}
+              className={
+                purposeStyle
+                  ? "rounded-xl border border-amber-500/20 bg-card/90 p-3.5 shadow-xs"
+                  : "py-2.5"
+              }
+            >
               {editingId === item._id ? (
                 <div className="space-y-2">
                   <div className="flex flex-wrap gap-2">
@@ -232,15 +350,6 @@ function ManualSectionCard({
                       autoFocus
                       className="h-9 min-w-[10rem] flex-1 rounded-lg border border-line bg-surface px-2.5 text-sm focus:border-accent focus:outline-none"
                     />
-                    {isViz && (
-                      <input
-                        type="url"
-                        value={editUrl}
-                        onChange={(event) => setEditUrl(event.target.value)}
-                        placeholder="https://... (optional)"
-                        className="h-9 min-w-[10rem] flex-1 rounded-lg border border-line bg-surface px-2.5 text-sm focus:border-accent focus:outline-none"
-                      />
-                    )}
                     <button
                       type="button"
                       onClick={() => void saveEdit(item._id)}
@@ -264,31 +373,17 @@ function ManualSectionCard({
                   )}
                 </div>
               ) : (
-                <div className="flex items-start gap-2.5">
-                  {isPurpose && (
-                    <button
-                      type="button"
-                      onClick={() => void onTogglePurpose(item._id)}
-                      disabled={readOnly}
-                      aria-label={`Mark ${item.text} ${item.done ? "not done" : "done"}`}
-                      className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg hover:bg-hover disabled:opacity-50"
-                    >
-                      {item.done ? (
-                        <span className="grid size-5 place-items-center rounded-md bg-emerald-600 text-white">
-                          <Check size={13} strokeWidth={2.5} aria-hidden="true" />
-                        </span>
-                      ) : (
-                        <span className="size-5 rounded-md border-2 border-muted/50 bg-surface" />
-                      )}
-                    </button>
-                  )}
-
-                  <div className="min-w-0 flex-1 pt-0.5">
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`text-sm leading-snug ${
-                          item.done ? "text-muted line-through" : "text-ink"
-                        }`}
+                        className={
+                          rulesStyle
+                            ? "text-base font-bold leading-snug tracking-tight text-ink"
+                            : purposeStyle
+                              ? "text-sm font-semibold leading-relaxed text-ink"
+                              : "text-sm leading-relaxed text-ink"
+                        }
                       >
                         {item.text}
                       </span>
@@ -299,39 +394,28 @@ function ManualSectionCard({
                         </span>
                       )}
                     </div>
-                    {item.url && (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-                      >
-                        <ExternalLink size={12} aria-hidden="true" />
-                        Open target
-                      </a>
-                    )}
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() => startEdit(item)}
-                      disabled={readOnly}
-                      className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:opacity-30"
-                      aria-label={`Edit ${item.text}`}
-                    >
-                      <Pencil size={14} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void onRemove(item._id)}
-                      disabled={readOnly}
-                      className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent disabled:opacity-30"
-                      aria-label={`Delete ${item.text}`}
-                    >
-                      <Trash2 size={14} aria-hidden="true" />
-                    </button>
-                  </div>
+                  {managing && !readOnly && (
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => startEdit(item)}
+                        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink"
+                        aria-label={`Edit ${item.text}`}
+                      >
+                        <Pencil size={14} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void onRemove(item._id)}
+                        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent"
+                        aria-label={`Delete ${item.text}`}
+                      >
+                        <Trash2 size={14} aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </li>
