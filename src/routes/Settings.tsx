@@ -24,6 +24,7 @@ import { browserTimeZone, isValidTimeZone, todayInTimeZone } from "../lib/dates"
 import { applyTheme } from "../lib/theme";
 import { clearCache } from "../lib/cache";
 import { HoldToConfirmButton } from "../components/HoldToConfirmButton";
+import { TimePickerField } from "../components/TimePickerField";
 
 const THEME_LABELS: Record<Theme, string> = {
   light: "Light",
@@ -270,16 +271,16 @@ export default function Settings() {
             >
               Wake-up time
             </label>
-            <input
+            <TimePickerField
               id={`${prefix}-wake`}
-              type="time"
+              label="Wake-up time"
               value={wakeUpTime}
               disabled={readOnly}
-              onChange={(event) => {
-                setWakeUpTime(event.target.value);
+              defaultOpenHour="06:00"
+              onChange={(next) => {
+                setWakeUpTime(next);
                 setPrefsSaved(false);
               }}
-              className="h-11 w-full rounded-lg border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none disabled:opacity-60"
             />
           </div>
         </div>

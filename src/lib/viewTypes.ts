@@ -31,8 +31,8 @@ export interface CreateTaskInput {
   title: string;
   pillar: TodayTask["pillar"];
   points: TodayTask["points"];
-  startTime?: string;
-  until?: string;
+  startTime?: string | null;
+  until?: string | null;
   alarmSet: boolean;
   subtasks?: SubtaskItem[];
 }

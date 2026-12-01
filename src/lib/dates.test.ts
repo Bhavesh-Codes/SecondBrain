@@ -7,6 +7,8 @@ import {
   formatDateMedium,
   formatDateShort,
   formatDurationMinutes,
+  formatTime12h,
+  formatTimeRange12h,
   formatWeekRange,
   isDateString,
   isSunday,
@@ -160,5 +162,13 @@ describe("display helpers", () => {
     expect(formatDurationMinutes(60)).toBe("1h");
     expect(formatDurationMinutes(45)).toBe("45m");
     expect(formatDurationMinutes(0)).toBe("0m");
+    expect(formatTime12h("00:00")).toBe("12:00 AM");
+    expect(formatTime12h("06:05")).toBe("6:05 AM");
+    expect(formatTime12h("12:00")).toBe("12:00 PM");
+    expect(formatTime12h("14:30")).toBe("2:30 PM");
+    expect(formatTimeRange12h("07:00", "09:30")).toBe("7:00 AM – 9:30 AM");
+    expect(formatTimeRange12h("07:00", undefined)).toBe("Starts 7:00 AM");
+    expect(formatTimeRange12h(undefined, "17:00")).toBe("Until 5:00 PM");
+    expect(formatTimeRange12h(undefined, undefined)).toBeNull();
   });
 });

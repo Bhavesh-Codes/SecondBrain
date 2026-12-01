@@ -203,7 +203,7 @@ export default function Weekly() {
                 readOnly={readOnly}
                 actions={actions}
                 title={`${formatDateShort(activeDate)} tasks`}
-                description="Start and end times are optional here. Tasks without them show a needs-time hint."
+                description="Start and end times are optional."
                 emptyText="Nothing planned for this day."
                 requireTimes={false}
               />

@@ -16,6 +16,7 @@ import { AccountMenu } from "./AccountMenu";
 import { MessUpModal } from "./MessUpModal";
 import { useSettings } from "../hooks/useSettings";
 import { DEFAULT_MESS_UP_SCRIPT } from "../lib/config";
+import { formatTime12h } from "../lib/dates";
 
 const NAV_ITEMS = [
   { to: "/today", label: "Today", Icon: Sun },
@@ -85,7 +86,7 @@ export function AppShell() {
             >
               <AlarmClock size={14} aria-hidden="true" />
               <span className="tabular-nums">
-                {settings?.wakeUpTime ?? "06:00"}
+                {formatTime12h(settings?.wakeUpTime ?? "06:00")}
               </span>
             </Link>
 

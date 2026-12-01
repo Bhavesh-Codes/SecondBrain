@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { AlarmClock, Check, LoaderCircle } from "lucide-react";
 import { formatDateShort, parseTimeToMinutes, timeInTimeZone } from "../../lib/dates";
 import type { TodayLock } from "../../lib/viewTypes";
+import { TimePickerField } from "../TimePickerField";
 
 interface SaveInput {
   targetDate: string;
@@ -142,13 +143,14 @@ export function NightlyClose({
           <label htmlFor={timeId} className="block text-[13px] font-medium text-muted">
             Exact start
           </label>
-          <input
+          <TimePickerField
             id={timeId}
-            type="time"
+            label="Exact start"
             value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
             disabled={readOnly}
-            className="h-10 w-full rounded-md border border-line bg-card px-3 text-[15px] tabular-nums focus:border-accent focus:outline-none disabled:opacity-60"
+            placeholder="Pick start time"
+            defaultOpenHour="06:00"
+            onChange={(next) => setStartTime(next)}
           />
         </div>
       </div>

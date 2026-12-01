@@ -276,6 +276,36 @@ export function parseTimeToMinutes(value: string): number | null {
   return hour * 60 + minute;
 }
 
+/** "14:30" → "2:30 PM", "00:05" → "12:05 AM". Returns input if invalid. */
+export function formatTime12h(value: string): string {
+  const total = parseTimeToMinutes(value);
+  if (total === null) {
+    return value;
+  }
+  const hour24 = Math.floor(total / 60);
+  const minute = total % 60;
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${pad(minute)} ${period}`;
+}
+
+/** Format 0, 1, or 2 `HH:MM` times in 12-hour clock format. */
+export function formatTimeRange12h(
+  startTime?: string | null,
+  until?: string | null,
+): string | null {
+  if (startTime && until) {
+    return `${formatTime12h(startTime)} – ${formatTime12h(until)}`;
+  }
+  if (startTime) {
+    return `Starts ${formatTime12h(startTime)}`;
+  }
+  if (until) {
+    return `Until ${formatTime12h(until)}`;
+  }
+  return null;
+}
+
 /** "90" → "1h 30m", "60" → "1h", "45" → "45m". */
 export function formatDurationMinutes(totalMinutes: number): string {
   const minutes = Math.max(0, Math.round(totalMinutes));

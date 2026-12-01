@@ -4,11 +4,14 @@ import {
   ArrowUp,
   Bell,
   BellOff,
-  CalendarPlus,
+  Briefcase,
   Check,
   ChevronDown,
   ChevronRight,
+  Clock3,
+  Dumbbell,
   GripVertical,
+  Lightbulb,
   ListChecks,
   MoreHorizontal,
   Pencil,
@@ -18,10 +21,10 @@ import {
   X,
 } from "lucide-react";
 import {
-  PILLAR_COLORS,
   POINT_WEIGHTS,
   TASK_POINTS,
   TASK_STATUS_LABELS,
+  type PillarKey,
   type PillarSetting,
   type TaskStatus,
 } from "../../lib/config";
@@ -30,8 +33,9 @@ import {
   StatusBox,
   resolveItemStatus,
 } from "../StatusBox";
+import { TimePickerField } from "../TimePickerField";
 import { isInvalidTimeBlock } from "../../lib/scoring";
-import { parseTimeToMinutes } from "../../lib/dates";
+import { formatTimeRange12h, parseTimeToMinutes } from "../../lib/dates";
 import type {
   CreateTaskInput,
   SubtaskItem,
@@ -52,15 +56,27 @@ interface TaskSectionProps {
   onFocus?: (taskId: TodayTask["_id"]) => void;
 }
 
+const PILLAR_CHIP_STYLES: Record<PillarKey, string> = {
+  career: "bg-pastel-violet text-violet-700 dark:text-violet-300",
+  fitness: "bg-pastel-rose text-pink-700 dark:text-pink-300",
+  intelligence: "bg-pastel-sky text-blue-700 dark:text-blue-300",
+};
+
+const PILLAR_ICONS: Record<PillarKey, typeof Briefcase> = {
+  career: Briefcase,
+  fitness: Dumbbell,
+  intelligence: Lightbulb,
+};
+
 export function TaskSection({
   tasks,
   pillars,
   readOnly,
   actions,
   title = "Today’s weighted schedule",
-  description = "Tasks score only when done. Times keep the day honest.",
-  emptyText = "Nothing scheduled yet. Add a time-blocked task to start the day.",
-  requireTimes = true,
+  description = "Tasks score only when done. Times are optional.",
+  emptyText = "Nothing scheduled yet. Add a task to start the day.",
+  requireTimes: _requireTimes = false,
   onFocus,
 }: TaskSectionProps) {
   const [adding, setAdding] = useState(false);
@@ -126,7 +142,6 @@ export function TaskSection({
         <div className="panel-reveal border-b border-line bg-surface/60 px-5 py-4">
           <TaskForm
             pillars={pillars}
-            requireTimes={requireTimes}
             onSubmit={async (input) => {
               await actions.create(input);
               setAdding(false);
@@ -181,7 +196,6 @@ export function TaskSection({
                   <TaskForm
                     pillars={pillars}
                     initial={task}
-                    requireTimes={false}
                     onSubmit={async (input) => {
                       await actions.update({
                         id: task._id,
@@ -237,8 +251,9 @@ function TaskRow({
   const done = task.status === "done";
   const inProgress = task.status === "in_progress";
   const pillar = pillars.find((entry) => entry.key === task.pillar);
+  const PillarIcon = PILLAR_ICONS[task.pillar];
   const invalid = isInvalidTimeBlock(task);
-  const missingTime = !task.startTime || !task.until;
+  const timeLabel = formatTimeRange12h(task.startTime, task.until);
 
   const subtasks = task.subtasks ?? [];
   const [subtasksOpen, setSubtasksOpen] = useState(
@@ -275,15 +290,15 @@ function TaskRow({
         inProgress ? "bg-pastel-amber/60" : ""
       } ${done ? "opacity-70" : ""}`}
     >
-      <div className="px-4 py-4 sm:px-5">
+      <div className="px-4 py-3 sm:px-5">
         {/* Top row: status toggle + title + desktop actions / mobile overflow */}
         <div className="flex items-start gap-2.5">
           <span
-            className="mt-2.5 hidden cursor-grab text-muted lg:block"
+            className="mt-2 hidden cursor-grab text-muted lg:block"
             title="Drag to reorder"
             aria-hidden="true"
           >
-            <GripVertical size={16} />
+            <GripVertical size={15} />
           </span>
 
           {/* 3-state visual status button */}
@@ -300,151 +315,129 @@ function TaskRow({
             disabled={readOnly}
             aria-label={`${task.title}: ${TASK_STATUS_LABELS[task.status]}. Click to mark ${TASK_STATUS_LABELS[NEXT_TASK_STATUS[task.status]]}.`}
             title={`Status: ${TASK_STATUS_LABELS[task.status]} (click to advance)`}
-            className="-ml-1 grid size-10 shrink-0 place-items-center rounded-lg hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+            className="-ml-1 grid size-9 shrink-0 place-items-center rounded-lg hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             <StatusBox status={task.status} size="md" />
           </button>
 
-          <div className="min-w-0 flex-1 pt-1">
-            <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 pt-0.5">
+            <div className="flex items-center justify-between gap-2">
               <p
-                className={`text-base font-semibold leading-snug ${
+                className={`text-[15px] font-semibold leading-snug ${
                   done ? "text-muted line-through" : "text-ink"
                 }`}
               >
                 {task.title}
               </p>
 
-              {/* Mobile: single clean overflow button; Desktop: inline action icons */}
-              <button
-                type="button"
-                onClick={() => setActionsOpen((open) => !open)}
-                className="-mr-1 grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink sm:hidden"
-                aria-label="Task actions"
-                aria-expanded={actionsOpen}
-              >
-                <MoreHorizontal size={18} aria-hidden="true" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <span className="rounded-md bg-sidebar/80 px-2 py-0.5 text-[12px] font-semibold text-ink tabular-nums">
+                  {task.points} pts
+                </span>
 
-              <div className="hidden shrink-0 items-center gap-0.5 sm:flex">
-                <TaskActionButtons
-                  alarmSet={task.alarmSet}
-                  readOnly={readOnly}
-                  isFirst={isFirst}
-                  isLast={isLast}
-                  onAlarm={onAlarm}
-                  onMove={onMove}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
+                {/* Mobile: single clean overflow button; Desktop: inline action icons */}
+                <button
+                  type="button"
+                  onClick={() => setActionsOpen((open) => !open)}
+                  className="-mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink sm:hidden"
+                  aria-label="Task actions"
+                  aria-expanded={actionsOpen}
+                >
+                  <MoreHorizontal size={17} aria-hidden="true" />
+                </button>
+
+                <div className="hidden shrink-0 items-center gap-0.5 sm:flex">
+                  <TaskActionButtons
+                    alarmSet={task.alarmSet}
+                    readOnly={readOnly}
+                    isFirst={isFirst}
+                    isLast={isLast}
+                    onAlarm={onAlarm}
+                    onMove={onMove}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Metadata line: clean typographic hierarchy */}
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-muted">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap font-medium text-ink">
-                <span
-                  className="size-2 rounded-full"
-                  style={{ backgroundColor: PILLAR_COLORS[task.pillar] }}
-                  aria-hidden="true"
-                />
+            {/* Compact metadata + inline Focus/Subtask row */}
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px] text-muted">
+              <span
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 font-medium ${PILLAR_CHIP_STYLES[task.pillar]}`}
+              >
+                <PillarIcon size={12} aria-hidden="true" />
                 {pillar?.label ?? task.pillar}
               </span>
 
-              <span aria-hidden="true">·</span>
-
-              <span className="whitespace-nowrap font-semibold text-ink tabular-nums">
-                {task.points} pts
-              </span>
-
-              <span aria-hidden="true">·</span>
-
-              {missingTime ? (
-                <button
-                  type="button"
-                  onClick={onEdit}
-                  disabled={readOnly}
-                  className="flex items-center gap-1 whitespace-nowrap font-medium text-accent hover:underline disabled:no-underline"
-                >
-                  <CalendarPlus size={13} aria-hidden="true" />
-                  Add time
-                </button>
-              ) : (
+              {timeLabel && (
                 <span
-                  className={`whitespace-nowrap tabular-nums ${
-                    invalid ? "font-medium text-accent" : ""
+                  className={`inline-flex items-center gap-1 whitespace-nowrap tabular-nums ${
+                    invalid ? "font-medium text-accent" : "text-muted"
                   }`}
                 >
-                  {task.startTime}–{task.until}
-                  {invalid ? " · check times" : ""}
+                  <Clock3 size={12} aria-hidden="true" />
+                  {timeLabel}
+                  {invalid ? " (check times)" : ""}
                 </span>
               )}
 
               {task.alarmSet && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span className="flex items-center gap-1 whitespace-nowrap text-emerald-700 dark:text-emerald-400">
-                    <Bell size={13} aria-hidden="true" />
-                    Alarm
-                  </span>
-                </>
+                <span className="inline-flex items-center gap-1 whitespace-nowrap text-emerald-700 dark:text-emerald-400">
+                  <Bell size={12} aria-hidden="true" />
+                  Alarm
+                </span>
               )}
 
               {subtasks.length > 0 && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={() => setSubtasksOpen((open) => !open)}
-                    className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-ink hover:text-accent"
-                    aria-expanded={subtasksOpen}
-                  >
-                    {subtasksOpen ? (
-                      <ChevronDown size={13} aria-hidden="true" />
-                    ) : (
-                      <ChevronRight size={13} aria-hidden="true" />
-                    )}
-                    <ListChecks size={13} aria-hidden="true" />
-                    <span className="tabular-nums">
-                      {completedSubtasks}/{subtasks.length}
+                <button
+                  type="button"
+                  onClick={() => setSubtasksOpen((open) => !open)}
+                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 font-medium text-ink hover:bg-hover"
+                  aria-expanded={subtasksOpen}
+                >
+                  {subtasksOpen ? (
+                    <ChevronDown size={13} aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={13} aria-hidden="true" />
+                  )}
+                  <ListChecks size={13} aria-hidden="true" />
+                  <span className="tabular-nums">
+                    {completedSubtasks}/{subtasks.length}
+                  </span>
+                  {totalSubPoints > 0 && (
+                    <span className="text-muted tabular-nums">
+                      ({earnedSubPoints}/{totalSubPoints} sub-pts)
                     </span>
-                    {totalSubPoints > 0 && (
-                      <span className="text-muted tabular-nums">
-                        ({earnedSubPoints}/{totalSubPoints} sub-pts)
-                      </span>
-                    )}
-                  </button>
-                </>
+                  )}
+                </button>
               )}
-            </div>
 
-            {/* Inline Focus & Subtask triggers */}
-            {!readOnly && (
-              <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                {onFocus && (
-                  <button
-                    type="button"
-                    onClick={onFocus}
-                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover"
-                  >
-                    <Play size={12} className="text-accent" aria-hidden="true" />
-                    Focus
-                  </button>
-                )}
+              {!readOnly && onFocus && (
+                <button
+                  type="button"
+                  onClick={onFocus}
+                  className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-muted hover:text-ink"
+                >
+                  <Play size={11} className="text-accent" aria-hidden="true" />
+                  Focus
+                </button>
+              )}
 
+              {!readOnly && (
                 <button
                   type="button"
                   onClick={() => {
                     setSubtasksOpen(true);
                     setAddingSubtask(true);
                   }}
-                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink"
+                  className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-muted hover:text-ink"
                 >
-                  <Plus size={13} aria-hidden="true" />
+                  <Plus size={12} aria-hidden="true" />
                   Subtask
                 </button>
-              </div>
-            )}
+              )}
+            </div>
 
             {/* Mobile expandable actions bar */}
             {actionsOpen && (
@@ -562,53 +555,53 @@ function TaskActionButtons({
         type="button"
         onClick={onAlarm}
         disabled={readOnly}
-        className={`grid size-9 place-items-center rounded-lg hover:bg-hover disabled:cursor-not-allowed ${
+        className={`grid size-8 place-items-center rounded-lg hover:bg-hover disabled:cursor-not-allowed ${
           alarmSet ? "text-emerald-600 dark:text-emerald-400" : "text-muted"
         }`}
         aria-label={alarmSet ? "Turn alarm off" : "Set alarm"}
         title={alarmSet ? "Alarm set" : "Set alarm"}
       >
         {alarmSet ? (
-          <Bell size={16} aria-hidden="true" />
+          <Bell size={15} aria-hidden="true" />
         ) : (
-          <BellOff size={16} aria-hidden="true" />
+          <BellOff size={15} aria-hidden="true" />
         )}
       </button>
       <button
         type="button"
         onClick={() => onMove(-1)}
         disabled={readOnly || isFirst}
-        className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
         aria-label="Move task up"
       >
-        <ArrowUp size={16} aria-hidden="true" />
+        <ArrowUp size={15} aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={() => onMove(1)}
         disabled={readOnly || isLast}
-        className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
         aria-label="Move task down"
       >
-        <ArrowDown size={16} aria-hidden="true" />
+        <ArrowDown size={15} aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={onEdit}
         disabled={readOnly}
-        className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
+        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
         aria-label="Edit task"
       >
-        <Pencil size={15} aria-hidden="true" />
+        <Pencil size={14} aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={onDelete}
         disabled={readOnly}
-        className="grid size-9 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-30"
+        className="grid size-8 place-items-center rounded-lg text-muted hover:bg-hover hover:text-accent disabled:cursor-not-allowed disabled:opacity-30"
         aria-label="Delete task"
       >
-        <Trash2 size={15} aria-hidden="true" />
+        <Trash2 size={14} aria-hidden="true" />
       </button>
     </>
   );
@@ -704,13 +697,11 @@ function InlineSubtaskForm({
 function TaskForm({
   pillars,
   initial,
-  requireTimes,
   onSubmit,
   onCancel,
 }: {
   pillars: readonly PillarSetting[];
   initial?: TodayTask;
-  requireTimes: boolean;
   onSubmit: (input: CreateTaskInput) => Promise<void>;
   onCancel: () => void;
 }) {
@@ -765,14 +756,6 @@ function TaskForm({
       setError("Give the task a title.");
       return;
     }
-    if (requireTimes && (!startTime || !until)) {
-      setError("Today’s tasks need a start time and an end time.");
-      return;
-    }
-    if ((startTime && !until) || (!startTime && until)) {
-      setError("Set both a start and an end time.");
-      return;
-    }
     if (startTime && until) {
       const start = parseTimeToMinutes(startTime);
       const end = parseTimeToMinutes(until);
@@ -809,8 +792,16 @@ function TaskForm({
         title: title.trim(),
         pillar,
         points,
-        ...(startTime ? { startTime } : {}),
-        ...(until ? { until } : {}),
+        ...(startTime
+          ? { startTime }
+          : initial?.startTime
+            ? { startTime: null }
+            : {}),
+        ...(until
+          ? { until }
+          : initial?.until
+            ? { until: null }
+            : {}),
         alarmSet,
         ...(finalSubtasks.length > 0 || initial?.subtasks !== undefined
           ? { subtasks: finalSubtasks }
@@ -920,14 +911,16 @@ function TaskForm({
             htmlFor={`${prefix}-start`}
             className="block text-xs font-medium text-muted"
           >
-            Start
+            Start (optional)
           </label>
-          <input
+          <TimePickerField
             id={`${prefix}-start`}
-            type="time"
+            label="Start time"
             value={startTime}
-            onChange={(event) => setStartTime(event.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none"
+            allowClear
+            placeholder="Any time"
+            defaultOpenHour="09:00"
+            onChange={(next) => setStartTime(next)}
           />
         </div>
         <div className="space-y-1.5">
@@ -935,14 +928,16 @@ function TaskForm({
             htmlFor={`${prefix}-until`}
             className="block text-xs font-medium text-muted"
           >
-            Until
+            Until (optional)
           </label>
-          <input
+          <TimePickerField
             id={`${prefix}-until`}
-            type="time"
+            label="End time"
             value={until}
-            onChange={(event) => setUntil(event.target.value)}
-            className="h-11 w-full rounded-lg border border-line bg-surface px-2 text-sm focus:border-accent focus:outline-none"
+            allowClear
+            placeholder="Any time"
+            defaultOpenHour={startTime || "10:00"}
+            onChange={(next) => setUntil(next)}
           />
         </div>
       </div>

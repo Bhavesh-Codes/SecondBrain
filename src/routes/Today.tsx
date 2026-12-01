@@ -15,6 +15,7 @@ import { useSettings } from "../hooks/useSettings";
 import {
   browserTimeZone,
   formatDateShort,
+  formatTime12h,
   isSunday,
   nextScoringDay,
   todayInTimeZone,
@@ -399,7 +400,11 @@ export default function Today() {
                 {bundle.todayLock.title}
               </p>
               <p className="text-[13px] text-muted tabular-nums">
-                Locked in last night · {bundle.todayLock.startTime ?? "No time set"} ·{" "}
+                Locked in last night ·{" "}
+                {bundle.todayLock.startTime
+                  ? formatTime12h(bundle.todayLock.startTime)
+                  : "No time set"}{" "}
+                ·{" "}
                 {bundle.todayLock.points} pts ·{" "}
                 {bundle.todayLock.alarmSet ? "Alarm set" : "No alarm"}
               </p>
